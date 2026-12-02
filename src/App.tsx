@@ -7,6 +7,7 @@ import { readCloudConfig } from './data/sync/config';
 import { createSyncEngine, type SyncEngine } from './data/sync/engine';
 import { createLazyRemote } from './data/sync/lazyRemote';
 import { AppShell } from './ui/AppShell';
+import { AuthGate } from './features/auth/AuthGate';
 import { useHashRoute } from './ui/useHashRoute';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import { HistoryScreen } from './features/history/HistoryScreen';
@@ -49,7 +50,9 @@ export function App({ store: injected, sync: injectedSync }: { store?: Store; sy
   return (
     <StoreContext.Provider value={store}>
       <SyncContext.Provider value={sync}>
-        <Screens />
+        <AuthGate>
+          <Screens />
+        </AuthGate>
       </SyncContext.Provider>
     </StoreContext.Provider>
   );

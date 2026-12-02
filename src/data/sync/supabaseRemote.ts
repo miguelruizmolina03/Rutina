@@ -31,7 +31,9 @@ const memberSchema = z.object({ space_id: z.string().uuid(), spaces: spaceSchema
 
 export function createSupabaseRemote(config: CloudConfig): Remote {
   const sb = createClient(config.url, config.key, {
-    auth: { storageKey: 'rutina:auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    // PKCE: el enlace de recuperación vuelve con ?code= (no con #token, que chocaría con las rutas por hash)
+    // y solo se puede canjear en el navegador que lo pidió.
+    auth: { storageKey: 'rutina:auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
   });
 
   async function uid(): Promise<string> {
@@ -81,6 +83,52 @@ export function createSupabaseRemote(config: CloudConfig): Remote {
     async signOut() {
       // scope local: cierra en este navegador aunque no haya red.
       await sb.auth.signOut({ scope: 'local' });
+    },
+
+    async requestPasswordReset(email, redirectTo) {
+      let error;
+      try {
+        ({ error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo }));
+      } catch (e) {
+        throw toCloudError(e);
+      }
+      if (!error) return;
+      if (error.status === 429) throw new CloudError('server', 'Se han pedido demasiados enlaces. Espera un rato y vuelve a probar.');
+      const err = toCloudError(error);
+      if (err.kind === 'network') throw err;
+      // Cualquier otro error (p. ej. email desconocido) se calla: no se revela qué cuentas existen.
+    },
+
+    async recoverWithCode(code) {
+      let result;
+      try {
+        result = await sb.auth.exchangeCodeForSession(code);
+      } catch (e) {
+        throw toCloudError(e);
+      }
+      if (result.error || !result.data.user) {
+        const err = toCloudError(result.error);
+        if (err.kind === 'network') throw err;
+        throw new CloudError('credentials', 'El enlace ha caducado, ya se usó o se abrió en otro navegador. Pide otro desde el mismo móvil.');
+      }
+      return user(result.data.user);
+    },
+
+    async updatePassword(password) {
+      let error;
+      try {
+        ({ error } = await sb.auth.updateUser({ password }));
+      } catch (e) {
+        throw toCloudError(e);
+      }
+      if (!error) return;
+      if (/different from the old|same_password/i.test(`${error.message} ${error.code ?? ''}`)) {
+        throw new CloudError('credentials', 'La contraseña nueva tiene que ser distinta de la anterior.');
+      }
+      if (/weak|short|characters|length/i.test(error.message)) {
+        throw new CloudError('credentials', 'La contraseña es demasiado débil: usa al menos 10 caracteres.');
+      }
+      throw toCloudError(error);
     },
 
     async mySpace() {

@@ -24,8 +24,9 @@ En **Authentication**:
 2. **Users → Add user → Create new user**: crea una cuenta para cada persona con su email y una contraseña. Marca **Auto Confirm User** para no tener que confirmar por correo.
 3. **Sign In / Providers**: desactiva **Allow new users to sign up**. Así nadie más puede crearse una cuenta, aunque la web sea pública.
 4. **URL Configuration → Site URL**: `https://miguelruizmolina03.github.io/Rutina/`.
+5. **URL Configuration → Redirect URLs**: añade `https://miguelruizmolina03.github.io/Rutina/**` (y `http://localhost:5173/Rutina/**` para probar en local). Sin esto, el enlace de «¿Olvidaste la contraseña?» no vuelve a la app.
 
-Para cambiar una contraseña olvidada: **Users** → el usuario → **Reset password**, o se le pone una nueva desde el mismo menú.
+Contraseña olvidada: en la pantalla de entrar, **¿Olvidaste la contraseña?** envía un enlace por email. Hay que abrirlo en el mismo móvil y navegador donde se pidió. El correo lo manda Supabase con su servidor de prueba, que solo deja unos pocos por hora; si hace falta más, se configura un SMTP propio en **Authentication → Emails**. También se puede cambiar desde el panel: **Users** → el usuario → **Reset password**.
 
 ## 4. Conectar la web
 
@@ -51,13 +52,17 @@ Para probar en tu ordenador: copia `.env.example` como `.env.local`, rellena los
 
 ## 5. Empezar a usarla
 
-1. **Primer móvil** (el que tenga los datos buenos): Ajustes → Cuenta y sincronización → entrar → **Crear espacio**. Lo que había en el móvil se sube.
+La app no se puede usar sin entrar: lo primero que aparece es la pantalla de login.
+
+1. **Primer móvil** (el que tenga los datos buenos): entrar → **Crear espacio**. Lo que había en el móvil se sube.
 2. Ahí aparece un **código** de 12 caracteres. Pásaselo a la otra persona.
-3. **Segundo móvil**: entrar con su cuenta → escribir el código → **Unirme**.
+3. **Segundo móvil**: entrar con su cuenta → escribir el código en la pantalla del espacio → **Unirme**.
    - Si ese móvil no tenía entrenos, recibe los del espacio y listo.
    - Si tenía, pregunta: **Juntar con la nube** (recomendado) o **Usar solo lo de la nube**. Al juntar, la persona 1 de ese móvil pasa a ser la persona 1 del espacio, y la 2, la 2.
 
 A partir de ahí cada serie se guarda al momento en el móvil y se sube en un par de segundos. Sin cobertura en el gimnasio no pasa nada: se sube sola al volver la red. Lo que apunta el otro aparece al abrir la app, al volver a ella o cada 30 segundos mientras está abierta.
+
+**Cerrar sesión** (Ajustes → Cuenta y sincronización) borra los entrenos guardados en ese móvil; lo subido sigue en la nube y vuelve al entrar. Si quedan cambios sin subir, avisa antes. Sin red, si ya se había entrado antes en ese móvil, la app abre con lo guardado.
 
 ## Cómo funciona
 

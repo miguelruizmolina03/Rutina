@@ -22,6 +22,12 @@ export interface Remote {
   onSignedOut(fn: () => void): () => void;
   signIn(email: string, password: string): Promise<CloudUser>;
   signOut(): Promise<void>;
+  /** Envía el email para poner una contraseña nueva. No revela si la cuenta existe. */
+  requestPasswordReset(email: string, redirectTo: string): Promise<void>;
+  /** Canjea el código del enlace del email por una sesión (solo en el navegador que lo pidió). */
+  recoverWithCode(code: string): Promise<CloudUser>;
+  /** Cambia la contraseña de la sesión actual. */
+  updatePassword(password: string): Promise<void>;
   mySpace(): Promise<CloudSpace | null>;
   createSpace(): Promise<CloudSpace>;
   joinSpace(code: string): Promise<CloudSpace>;

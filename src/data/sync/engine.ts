@@ -399,6 +399,43 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
     }),
 
     syncNow: (): Promise<void> => (base ? sync() : resume()),
+
+    /* ---- Contraseña olvidada ---- */
+
+    /** Pide el enlace. Devuelve un error legible o null; nunca dice si la cuenta existe. */
+    async requestPasswordReset(email: string, redirectTo: string): Promise<string | null> {
+      try {
+        await remote.requestPasswordReset(email, redirectTo);
+        return null;
+      } catch (e) {
+        const err = asCloudError(e);
+        return err.kind === 'network' ? 'Sin conexión: inténtalo cuando tengas red.' : err.message;
+      }
+    },
+
+    /** Canjea el código del enlace: deja una sesión abierta para poner la contraseña nueva. */
+    async recoverWithCode(code: string): Promise<string | null> {
+      try {
+        await remote.recoverWithCode(code);
+        return null;
+      } catch (e) {
+        const err = asCloudError(e);
+        return err.kind === 'network' ? 'Sin conexión: abre el enlace cuando tengas red.' : err.message;
+      }
+    },
+
+    /** Guarda la contraseña nueva y entra en la app como en un inicio normal. */
+    async setNewPassword(password: string): Promise<string | null> {
+      try {
+        await remote.updatePassword(password);
+      } catch (e) {
+        const err = asCloudError(e);
+        return err.kind === 'network' ? 'Sin conexión: inténtalo cuando tengas red.' : err.message;
+      }
+      generation++;
+      await resume();
+      return null;
+    },
   };
 }
 

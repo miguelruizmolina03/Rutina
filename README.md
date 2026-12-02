@@ -5,11 +5,11 @@ App de entreno para dos personas: rutina de 3 días, variantes de cada ejercicio
 ## Qué hace
 
 - **Entreno:** el día de hoy a la vista (o el que toque en la rotación). Cada ejercicio muestra la variante, el objetivo, lo que hiciste la última vez y cuántas series efectivas llevas.
-- **Ficha del ejercicio:** eliges la variante y apuntas cada serie: tipo (**C** calentamiento o número de serie efectiva), kg y repeticiones. Las filas salen rellenas con lo de la última vez con esa variante; un toque al check y queda guardada. Para quitarla, vuelve a pulsar el check o desliza la fila a la izquierda; se puede deshacer.
+- **Ficha del ejercicio:** eliges la variante y apuntas cada serie: tipo (**C** calentamiento o número de serie efectiva), kg y repeticiones. Las filas salen rellenas con lo de la última vez con esa variante; un toque al check y queda guardada. Para quitar una fila (guardada o sugerida), desliza a la izquierda o, con ratón, pulsa la papelera; se puede deshacer.
 - **Sesiones con fecha:** cada entreno se guarda con su fecha y no se borra al cambiar de semana. «Terminar entreno» muestra un resumen (series, volumen y si mejoras respecto a la última vez).
 - **Historial:** sesiones por fecha, detalle de cada una (con «Editar series» para corregir kg, reps o tipo, añadir o borrar series) y tabla por ejercicio y variante.
 - **Ajustes:** nombres y color de cada persona, tema claro u oscuro, cuenta y sincronización, exportar e importar una copia en JSON y borrar todo.
-- **Nube (opcional):** con Supabase configurado, cada uno entra con su cuenta y los dos compartís un espacio: lo que apunta uno lo ve el otro. Funciona sin cobertura y sube los cambios al volver la red.
+- **Nube (opcional):** con Supabase configurado, la app pide entrar antes de nada (con recuperación de contraseña por email) y los dos compartís un espacio: lo que apunta uno lo ve el otro. Funciona sin cobertura y sube los cambios al volver la red. Cerrar sesión borra lo guardado en ese móvil.
 
 > Los datos se guardan siempre al instante en el navegador (`localStorage`, clave `rutina:v3`). Con la nube activada, además se sincronizan con Supabase. Cómo activarla: [`supabase/README.md`](supabase/README.md).
 

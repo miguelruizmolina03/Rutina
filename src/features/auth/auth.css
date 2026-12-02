@@ -1,0 +1,25 @@
+.auth {
+  min-height: 100dvh; display: grid; place-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) var(--gutter) calc(24px + env(safe-area-inset-bottom));
+}
+.auth-card { width: min(420px, calc(100vw - 2 * var(--gutter))); padding: 24px; display: grid; gap: 16px; }
+.auth-brand { display: flex; align-items: center; gap: 10px; }
+.auth-title { font: 800 var(--t-2xl)/1.1 var(--f-display); letter-spacing: -.02em; }
+.auth-form { display: grid; gap: 10px; }
+.auth-form .btn-primary { margin-top: 6px; }
+.auth-form .btn-ghost { border-color: transparent; }
+.auth-note { font-size: var(--t-sm); color: var(--muted); }
+.auth-error { display: flex; align-items: flex-start; gap: 8px; color: var(--danger-ink); font-size: var(--t-sm); font-weight: 500; }
+.auth-error .ico { margin-top: 2px; }
+.auth-foot { font-size: var(--t-xs); color: var(--faint); text-align: center; }
+.auth .cloud-join { max-width: none; }
+.auth-loading { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); }
+.auth-loading .brand-mark { width: 40px; height: 40px; }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-loading .brand-mark { animation: auth-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes auth-pulse { from { opacity: .45; } to { opacity: 1; } }
+
+.signout-confirm { display: grid; gap: 10px; padding: 14px; border-radius: var(--r-card); border: 1px solid var(--danger-ink); }
+.signout-confirm > p:first-child { display: flex; gap: 8px; align-items: flex-start; font-size: var(--t-sm); color: var(--danger-ink); font-weight: 500; }
+.signout-confirm .ico { flex: none; margin-top: 2px; }

@@ -19,6 +19,9 @@ export function createFakeServer() {
   let clock = Date.parse('2026-12-02T10:00:00Z');
   let codes = 0;
   const users = new Map<string, { id: string; password: string }>();
+  /** Enlaces de recuperación enviados: código → email. */
+  const resetCodes = new Map<string, string>();
+  const mail: Array<{ to: string; code: string; redirectTo: string }> = [];
   const spaces = new Map<string, { joinCode: string; members: string[] }>();
   const tables: Record<Table, Map<string, StoredRow>> = { profiles: new Map(), sessions: new Map(), set_logs: new Map() };
   const server = { online: true };
@@ -59,6 +62,29 @@ export function createFakeServer() {
         return me;
       },
       async signOut() { me = null; },
+      async requestPasswordReset(email, redirectTo) {
+        offline();
+        const known = users.has(email.trim());
+        if (!known) return; // no revela si existe
+        const code = `reset-${resetCodes.size + 1}`;
+        resetCodes.set(code, email.trim());
+        mail.push({ to: email.trim(), code, redirectTo });
+      },
+      async recoverWithCode(code) {
+        offline();
+        const email = resetCodes.get(code);
+        if (!email) throw new CloudError('credentials', 'El enlace ha caducado, ya se usó o se abrió en otro navegador. Pide otro desde el mismo móvil.');
+        resetCodes.delete(code);
+        me = { id: users.get(email)!.id, email };
+        return me;
+      },
+      async updatePassword(password) {
+        const u = need();
+        const entry = [...users].find(([, v]) => v.id === u.id);
+        if (!entry) throw new CloudError('auth', 'La sesión ha caducado. Vuelve a entrar.');
+        if (entry[1].password === password) throw new CloudError('credentials', 'La contraseña nueva tiene que ser distinta de la anterior.');
+        entry[1].password = password;
+      },
       async mySpace() { return spaceOf(need().id); },
       async createSpace() {
         const u = need();
@@ -96,5 +122,5 @@ export function createFakeServer() {
     return [...tables[table].entries()].filter(([k, r]) => k.startsWith(`${spaceId}:`) && !r.deleted_at).map(([, r]) => r);
   }
 
-  return { server, addUser, device, live, spaces, tables: TABLES };
+  return { server, addUser, device, live, spaces, mail, tables: TABLES };
 }
