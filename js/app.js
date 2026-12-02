@@ -127,14 +127,49 @@
       grid.addEventListener('animationend', done);
     }
 
+    setupFigures();
     refreshDay();
   }
+
+  /* ---------- Figuras animadas ----------
+     Se mueven solo si están en pantalla, el ejercicio no está hecho y no se ha pedido reducir movimiento.
+     Cuando se paran por estar hechas o por reducir movimiento, vuelven a la postura inicial. */
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const figObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => entries.forEach(e => { e.target.dataset.visible = e.isIntersecting ? '1' : ''; syncFigure(e.target); }), { threshold: .35 })
+    : null;
+
+  function syncFigure(svg) {
+    if (!svg.pauseAnimations) return;
+    const card = svg.closest('.ex');
+    const still = reduceMotion.matches || (card && card.classList.contains('is-done'));
+    if (still) { svg.pauseAnimations(); svg.setCurrentTime(0); return; }
+    if (svg.dataset.visible === '1' || !figObserver) svg.unpauseAnimations();
+    else svg.pauseAnimations();
+  }
+
+  function setupFigures() {
+    if (figObserver) figObserver.disconnect();
+    $$('#ejercicios svg.anim').forEach((svg, i) => {
+      if (!svg.pauseAnimations) return;
+      svg.pauseAnimations();
+      svg.setCurrentTime(reduceMotion.matches ? 0 : i * .45); // desfase: no van todas a la vez
+      if (figObserver) figObserver.observe(svg); else syncFigure(svg);
+    });
+  }
+  reduceMotion.addEventListener('change', () => $$('#ejercicios svg.anim').forEach(syncFigure));
 
   function refreshCard(k) {
     const card = $(`.ex[data-k="${k}"]`);
     if (!card) return;
     const done = store.isDone(k);
+    const was = card.classList.contains('is-done');
     card.classList.toggle('is-done', done);
+    const fig = $('svg.anim', card);
+    if (fig && was !== done) {
+      if (!done && !reduceMotion.matches) fig.setCurrentTime(0);
+      syncFigure(fig);
+    }
     const b = $('.done-btn', card);
     b.setAttribute('aria-pressed', String(done));
     $('.done-text', b).textContent = done ? 'Hecho' : 'Marcar';

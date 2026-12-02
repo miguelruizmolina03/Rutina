@@ -66,7 +66,8 @@ Alojadas en `assets/fonts/`.
 - Curva `cubic-bezier(.32,.72,0,1)`, 240-600 ms. Solo `transform`, `opacity` y colores.
 - Cambio de día: las tarjetas entran escalonadas (subida de 12 px + fundido, 50 ms entre cada una) y el brillo de fondo funde al color del día.
 - Botones: `scale(.97)` al pulsar.
-- `prefers-reduced-motion: reduce` desactiva todas las animaciones y transiciones.
+- **Figuras de ejercicio animadas** (SMIL dentro del SVG, `js/figures.js`): cada una pasa de la postura A a la B y vuelve, como una repetición controlada de 3,2 s (sube, aguanta, baja). Solo se mueven las que están en pantalla, cada tarjeta con un desfase de 0,45 s; al marcar el ejercicio como hecho vuelven a la postura A y se paran.
+- `prefers-reduced-motion: reduce` desactiva todas las animaciones y transiciones; las figuras se quedan quietas en la postura A.
 
 ## 7. Prohibido
 
