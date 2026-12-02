@@ -205,3 +205,25 @@
   .sheet-in { padding: 24px 28px; }
   .sheet-in::before { display: none; }
 }
+
+/* ---------- Resumen del entreno ---------- */
+.summary { margin-top: 20px; padding: 20px; display: grid; gap: 16px; border-color: var(--accent-line); }
+.summary-title { font: 800 var(--t-2xl)/1 var(--f-display); letter-spacing: -.02em; }
+.summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.summary-stats li { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-inner); background: var(--surface-2); }
+.summary-stats strong { font-size: var(--t-xl); font-weight: 500; }
+.summary-stats span { font-size: var(--t-xs); color: var(--muted); }
+.summary-list { display: grid; }
+.summary-row {
+  display: grid; grid-template-columns: 1fr auto 32px; align-items: center; gap: 12px;
+  min-height: 48px; border-bottom: 1px solid var(--stroke);
+}
+.summary-row:last-child { border-bottom: 0; }
+.summary-name { display: grid; font-weight: 700; font-size: var(--t-sm); }
+.summary-variant { font-weight: 500; font-size: var(--t-xs); color: var(--faint); }
+.summary-best { font-size: var(--t-sm); }
+.summary-trend { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; background: var(--surface-2); color: var(--muted); }
+.trend-up .summary-trend { background: var(--accent); color: var(--on-accent); }
+.trend-down .summary-trend { color: var(--down-ink); }
+.summary .btn { justify-self: start; }
+@media (max-width: 400px) { .summary-stats strong { font-size: var(--t-lg); } }

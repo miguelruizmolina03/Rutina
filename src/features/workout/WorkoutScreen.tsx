@@ -9,6 +9,7 @@ import { DayPicker } from './DayPicker';
 import { ExerciseCard } from './ExerciseCard';
 import { ExerciseSheet } from './ExerciseSheet';
 import { SessionBar } from './SessionBar';
+import { SessionSummary } from './SessionSummary';
 import './workout.css';
 
 /* Al abrir la ficha desde la lista se añade una entrada al historial; cerrarla vuelve atrás
@@ -54,6 +55,8 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
       </header>
 
       <DayPicker data={data} profileId={profile.id} date={date} current={day.id} />
+
+      {session?.finishedAt && sessionSets.length > 0 && <SessionSummary sessionId={session.id} />}
 
       <h2 className="sr-only">Ejercicios</h2>
       <ul className="ex-list">
