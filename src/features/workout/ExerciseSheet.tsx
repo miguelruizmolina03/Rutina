@@ -83,6 +83,7 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
             onKg={kg => store.updateSet(s.id, { kg })}
             onReps={reps => store.updateSet(s.id, { reps })}
             onCheck={() => unsave(s)}
+            onSwipeDelete={() => unsave(s)}
           />
         ))}
         {drafts.map(d => (

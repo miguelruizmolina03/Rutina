@@ -90,3 +90,26 @@ describe('HistoryScreen', () => {
     expect(screen.getByRole('link', { name: /Volver al historial/ })).toBeInTheDocument();
   });
 });
+
+describe('editar una sesión del historial', () => {
+  it('cambia kg, añade una serie y borrar se puede deshacer', async () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-11-24' });
+    addSet(d, s, 'prensa', 'prensa.45', 'working', 100, 10);
+    const store = setup(d, s.id);
+    await userEvent.click(screen.getByRole('button', { name: 'Editar series' }));
+    const table = screen.getByRole('list', { name: 'Series de Prensa de piernas' });
+    const kg = within(table).getByRole('textbox', { name: 'Kg' });
+    await userEvent.clear(kg);
+    await userEvent.type(kg, '105{Enter}');
+    expect(store.getSnapshot().data.sets[0]!.kg).toBe(105);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Serie' }));
+    expect(store.getSnapshot().data.sets.map(x => [x.kg, x.reps, x.order])).toEqual([[105, 10, 0], [105, 10, 1]]);
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Serie 2 guardada. Quitar' }));
+    expect(store.getSnapshot().data.sets).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(store.getSnapshot().data.sets).toHaveLength(2);
+  });
+});

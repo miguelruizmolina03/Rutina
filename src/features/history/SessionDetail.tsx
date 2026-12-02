@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getDay, getExercise, getVariant } from '../../domain/catalog';
 import { sessionSummary, setsOfSession } from '../../domain/sessions';
 import type { SetLog } from '../../domain/types';
@@ -6,11 +7,13 @@ import { Icon } from '../../ui/Icon';
 import { fmtDateLong, fmtDuration, fmtSet, fmtVolume } from '../../ui/format';
 import { toast } from '../../ui/toast';
 import { navigate, toHash } from '../../ui/useHashRoute';
+import { SetRow } from '../workout/SetRow';
 
 export function SessionDetail({ sessionId }: { sessionId: string }) {
   const data = useData();
   const store = useStore();
   const session = data.sessions.find(s => s.id === sessionId);
+  const [editing, setEditing] = useState(false);
 
   if (!session) {
     return (
@@ -26,6 +29,15 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
   const byExercise = new Map<string, SetLog[]>();
   for (const x of sets) byExercise.set(x.exerciseId, [...(byExercise.get(x.exerciseId) ?? []), x]);
   const sum = sessionSummary(data, session.id);
+
+  function removeSet(x: SetLog) {
+    const last = data.sets.filter(y => y.sessionId === sessionId).length === 1;
+    const undo = store.deleteSet(x.id);
+    if (last) navigate({ tab: 'historial' }, { replace: true });
+    toast(last ? 'Sesión vacía borrada' : 'Serie borrada', {
+      undo: () => { undo(); if (last) navigate({ tab: 'historial', sessionId }); },
+    });
+  }
 
   function remove() {
     const undo = store.deleteSession(sessionId);
@@ -50,6 +62,12 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
         )}
       </ul>
 
+      <div className="detail-tools">
+        <button type="button" className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing} onClick={() => setEditing(e => !e)}>
+          <Icon name={editing ? 'check' : 'pencil-simple'} />{editing ? 'Listo' : 'Editar series'}
+        </button>
+      </div>
+
       <div className="detail-blocks">
         {[...byExercise.entries()].map(([exerciseId, list]) => {
           const ex = getExercise(exerciseId);
@@ -60,16 +78,48 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
             <section key={exerciseId} className="detail-block card">
               <h2 className="detail-name">{ex?.name ?? exerciseId}</h2>
               {ex && ex.variants.length > 1 && <p className="detail-variant">{variants.join(', ')}</p>}
-              <ol className="detail-sets">
-                {list.map(x => (
-                  <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : undefined}>
-                    <span className="detail-type mono" aria-label={x.type === 'warmup' ? 'Calentamiento' : `Serie ${n + 1}`}>
-                      {x.type === 'warmup' ? 'C' : ++n}
-                    </span>
-                    <span className="mono">{fmtSet(x)}</span>
-                  </li>
-                ))}
-              </ol>
+              {editing ? (
+                <>
+                  <ol className="set-table detail-edit" aria-label={`Series de ${ex?.name ?? exerciseId}`}>
+                    {list.map(x => (
+                      <SetRow
+                        key={x.id}
+                        number={x.type === 'working' ? ++n : null}
+                        type={x.type}
+                        kg={x.kg}
+                        reps={x.reps}
+                        saved
+                        onToggleType={() => store.updateSet(x.id, { type: x.type === 'warmup' ? 'working' : 'warmup' })}
+                        onKg={kg => store.updateSet(x.id, { kg })}
+                        onReps={reps => store.updateSet(x.id, { reps })}
+                        onCheck={() => removeSet(x)}
+                        onSwipeDelete={() => removeSet(x)}
+                      />
+                    ))}
+                  </ol>
+                  <button
+                    type="button"
+                    className="btn btn-ghost add-set"
+                    onClick={() => {
+                      const prev = [...list].reverse().find(x => x.type === 'working') ?? list[list.length - 1];
+                      if (prev) store.addSet(session.id, exerciseId, prev.variantId, { type: 'working', kg: prev.kg, reps: prev.reps });
+                    }}
+                  >
+                    <Icon name="plus" />Serie
+                  </button>
+                </>
+              ) : (
+                <ol className="detail-sets">
+                  {list.map(x => (
+                    <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : undefined}>
+                      <span className="detail-type mono" aria-label={x.type === 'warmup' ? 'Calentamiento' : `Serie ${n + 1}`}>
+                        {x.type === 'warmup' ? 'C' : ++n}
+                      </span>
+                      <span className="mono">{fmtSet(x)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </section>
           );
         })}

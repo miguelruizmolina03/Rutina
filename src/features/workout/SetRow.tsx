@@ -2,6 +2,8 @@ import type { SetType } from '../../domain/types';
 import { LIMITS } from '../../data/schema';
 import { Icon } from '../../ui/Icon';
 import { Stepper } from './Stepper';
+import { useSwipeToDelete } from './useSwipeToDelete';
+import './sets.css';
 
 export interface SetRowProps {
   /** Número de serie efectiva (1, 2…); null si es de calentamiento. */
@@ -17,13 +19,18 @@ export interface SetRowProps {
   onKg(v: number | null): void;
   onReps(v: number | null): void;
   onCheck(): void;
+  /** Solo en series guardadas: deslizar a la izquierda las borra. */
+  onSwipeDelete?(): void;
 }
 
 export function SetRow(p: SetRowProps) {
   const warm = p.type === 'warmup';
   const what = warm ? 'Calentamiento' : `Serie ${p.number}`;
+  const swipe = useSwipeToDelete(p.saved ? p.onSwipeDelete : undefined);
   return (
-    <li className={`set-row${p.saved ? ' is-saved' : ''}${warm ? ' is-warmup' : ''}`}>
+    <li className={`set-swipe${p.saved && p.onSwipeDelete ? ' can-swipe' : ''}`} {...swipe}>
+      {p.saved && p.onSwipeDelete && <span className="set-swipe-bg" aria-hidden="true"><Icon name="trash" />Borrar</span>}
+      <div className={`set-row${p.saved ? ' is-saved' : ''}${warm ? ' is-warmup' : ''}`}>
       <button
         type="button"
         className="set-type mono"
@@ -45,6 +52,7 @@ export function SetRow(p: SetRowProps) {
         <Icon name="check" />
       </button>
       {p.variantTag && <span className="set-variant">{p.variantTag}</span>}
+      </div>
     </li>
   );
 }

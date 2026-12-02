@@ -64,3 +64,7 @@
 .exh-table td { padding: 10px 12px; border-bottom: 1px solid var(--stroke); }
 .exh-table tr:last-child td { border-bottom: 0; }
 .exh-empty { font-size: var(--t-sm); color: var(--faint); }
+
+.detail-tools { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.detail-edit { margin-top: 10px; }
+.add-set { margin-top: 8px; border-style: dashed; }

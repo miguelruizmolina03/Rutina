@@ -4,7 +4,7 @@ import type { LoadResult, Repository } from '../data/repository';
 import { emptyAppData, LIMITS } from '../data/schema';
 import { newId } from '../domain/id';
 import { findSession, localDate } from '../domain/sessions';
-import type { AppData, ProfileColor, Session, SetLog, SetType, Theme } from '../domain/types';
+import type { AppData, ProfileColor, Session, SetDraft, SetLog, SetType, Theme } from '../domain/types';
 
 export interface Snapshot {
   data: AppData;
@@ -67,6 +67,18 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
     return set;
   }
 
+  /** Añade una serie a una sesión ya existente (corregir el historial). */
+  function addSet(sessionId: string, exerciseId: string, variantId: string, draft: SetDraft): SetLog | null {
+    const d = snapshot.data;
+    if (!d.sessions.some(s => s.id === sessionId)) return null;
+    const at = stamp();
+    const order = d.sets.filter(x => x.sessionId === sessionId && x.exerciseId === exerciseId)
+      .reduce((max, x) => Math.max(max, x.order + 1), 0);
+    const set: SetLog = { id: newId(), sessionId, exerciseId, variantId, order, ...draft, createdAt: at, updatedAt: at };
+    commit({ ...d, sets: [...d.sets, set] });
+    return set;
+  }
+
   function updateSet(id: string, patch: SetPatch) {
     const at = stamp();
     update(d => ({ ...d, sets: d.sets.map(x => (x.id === id ? { ...x, ...patch, updatedAt: at } : x)) }));
@@ -123,6 +135,7 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
       emit();
     },
     logSet,
+    addSet,
     updateSet,
     deleteSet,
     deleteSession,

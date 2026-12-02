@@ -137,63 +137,6 @@
 .variant input:checked + span { background: var(--text); border-color: var(--text); color: var(--bg); }
 .variant input:focus-visible + span { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
-/* ---------- Tabla de series ---------- */
-.set-head, .set-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
-.set-head { padding: 0 6px; font-size: var(--t-xs); font-weight: 700; color: var(--faint); margin-bottom: -8px; }
-.set-head span:nth-child(2), .set-head span:nth-child(3) { text-align: center; }
-.set-table { display: grid; gap: 6px; }
-.set-row {
-  padding: 6px; border-radius: 16px;
-  background: var(--surface-2); border: 1px solid transparent;
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
-.set-row.is-saved { background: var(--accent-soft); border-color: var(--accent-line); }
-.set-variant { grid-column: 2 / -1; margin-top: -2px; font-size: var(--t-xs); color: var(--faint); }
-
-.set-type {
-  height: var(--tap); border-radius: 12px; border: 0;
-  background: var(--text); color: var(--bg);
-  font-size: var(--t-md); font-weight: 700;
-  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
-}
-.set-type:active { transform: scale(.94); }
-.set-row.is-warmup .set-type { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--stroke-2); }
-
-.set-check {
-  display: grid; place-items: center; height: var(--tap); border-radius: 12px;
-  border: 1.5px solid var(--stroke-2); background: var(--surface); color: var(--faint);
-  font-size: 22px;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
-}
-.set-check:active { transform: scale(.94); }
-.set-check[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--on-accent); }
-
-.stepper {
-  container-type: inline-size;
-  display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center;
-  height: var(--tap); border-radius: 12px; background: var(--surface); border: 1px solid var(--stroke);
-}
-.stepper-btn {
-  display: grid; place-items: center; height: 100%; border: 0; background: none; color: var(--muted); font-size: 16px;
-}
-.stepper-btn:active { color: var(--text); }
-.stepper-input {
-  width: 100%; height: 100%; padding: 0; border: 0; background: none; text-align: center;
-  font-size: var(--t-lg); font-weight: 500;
-}
-.stepper-input:focus-visible { outline: none; }
-.stepper:focus-within { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
-.stepper-input::placeholder { color: var(--faint); font-family: var(--f-body); font-size: var(--t-sm); font-weight: 500; opacity: .7; }
-.stepper.is-suggested .stepper-input { color: var(--faint); }
-/* Pantallas estrechas: solo el campo; el teclado numérico es más rápido que los botones. */
-@media (max-width: 420px) {
-  .stepper { grid-template-columns: minmax(0, 1fr); }
-  .stepper-btn { display: none; }
-}
-
-.set-actions { display: flex; gap: 8px; }
-.set-actions .btn { flex: 1; border-style: dashed; }
-
 .sheet-nav { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--stroke); }
 .sheet-nav .btn { max-width: 50%; }
 .sheet-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -230,3 +173,6 @@
 .trend-down .summary-trend { color: var(--down-ink); }
 .summary .btn { justify-self: start; }
 @media (min-width: 720px) { .summary-stats strong { font-size: var(--t-xl); } }
+
+/* Con la ficha abierta, el fondo no se desplaza (iOS ignora el modal y movería la lista). */
+html:has(dialog.sheet[open]) { overflow: hidden; }

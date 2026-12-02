@@ -125,4 +125,15 @@ describe('store', () => {
     expect(store.getSnapshot()).not.toBe(before);
     expect(store.getSnapshot().data.theme).toBe('dark');
   });
+
+  it('addSet añade una serie a una sesión antigua al final de su ejercicio', () => {
+    const d = baseData();
+    d.sessions.push({ id: 'old', profileId: P1, dayId: 'lunes', date: '2026-11-20', startedAt: '2026-11-20T18:00:00.000Z', finishedAt: '2026-11-20T19:00:00.000Z', source: 'app' });
+    const store = createStore(fakeRepo(d).repo, clockAt(new Date(2026, 11, 2, 18)));
+    const a = store.addSet('old', 'prensa', 'prensa.45', { type: 'working', kg: 100, reps: 10 });
+    const b = store.addSet('old', 'prensa', 'prensa.45', { type: 'working', kg: 110, reps: 8 });
+    expect([a?.order, b?.order]).toEqual([0, 1]);
+    expect(store.getSnapshot().data.sessions).toHaveLength(1);
+    expect(store.addSet('no-existe', 'prensa', 'prensa.45', { type: 'working', kg: 1, reps: 1 })).toBeNull();
+  });
 });
