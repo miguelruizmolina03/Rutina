@@ -6,10 +6,11 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["node"],
+    "resolveJsonModule": true,
     "strict": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "eslint.config.js"]
+  "include": ["vite.config.ts", "eslint.config.js", "package.json"]
 }

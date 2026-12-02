@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import pkg from './package.json' with { type: 'json' };
 
 /* Política de seguridad de contenido. GitHub Pages no deja poner cabeceras, así que va en <meta>.
    Solo en el build: en desarrollo Vite inyecta <style> en línea que esta política bloquearía.
@@ -27,6 +28,7 @@ const csp = (): Plugin => ({
 
 export default defineConfig({
   base: '/Rutina/',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), csp()],
   build: { target: 'es2022', sourcemap: false },
   test: {
