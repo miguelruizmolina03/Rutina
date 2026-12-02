@@ -118,7 +118,11 @@
         </div>
       </article>`;
     }).join('');
-    if (animate) grid.addEventListener('animationend', () => grid.classList.remove('is-entering'), { once: true });
+    if (animate) {
+      const last = grid.lastElementChild;
+      const done = ev => { if (ev.target === last) { grid.classList.remove('is-entering'); grid.removeEventListener('animationend', done); } };
+      grid.addEventListener('animationend', done);
+    }
 
     refreshDay();
   }
