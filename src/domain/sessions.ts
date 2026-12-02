@@ -110,3 +110,29 @@ export function compareWithPrevious(data: AppData, sessionId: string): Record<st
   }
   return out;
 }
+
+/** Variante con la que abrir la ficha: la de hoy si ya hay series, la última que usó la persona o la de por defecto. */
+export function preferredVariant(data: AppData, profileId: string, ex: Exercise, todaySessionId?: string): string {
+  if (todaySessionId) {
+    const today = setsFor(data, todaySessionId, ex.id);
+    const last = today[today.length - 1];
+    if (last) return last.variantId;
+  }
+  for (const s of sessionsOf(data, profileId)) {
+    if (s.id === todaySessionId) continue;
+    const sets = setsFor(data, s.id, ex.id);
+    const last = sets[sets.length - 1];
+    if (last && ex.variants.some(v => v.id === last.variantId)) return last.variantId;
+  }
+  return ex.variants[0]!.id;
+}
+
+/** Quita de las filas sugeridas una por cada serie ya guardada del mismo tipo. */
+export function remainingDrafts(suggested: SetDraft[], saved: SetLog[]): SetDraft[] {
+  const rest = [...suggested];
+  for (const s of saved) {
+    const i = rest.findIndex(r => r.type === s.type);
+    if (i >= 0) rest.splice(i, 1);
+  }
+  return rest;
+}

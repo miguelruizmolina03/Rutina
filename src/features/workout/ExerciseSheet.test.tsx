@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Repository } from '../../data/repository';
+import { getDay, getExercise } from '../../domain/catalog';
+import { addSession, addSet, baseData, P1 } from '../../domain/fixtures';
+import type { AppData } from '../../domain/types';
+import { createStore } from '../../state/store';
+import { StoreContext } from '../../state/useApp';
+import { ExerciseSheet } from './ExerciseSheet';
+
+const TODAY = new Date(2026, 11, 2, 18, 0);
+
+function setup(exerciseId: string, data: AppData = baseData()) {
+  const repo: Repository = { load: () => ({ data, issue: null }), save: () => ({ ok: true }), subscribe: () => () => {} };
+  const store = createStore(repo, () => TODAY);
+  const ex = getExercise(exerciseId)!;
+  const day = getDay(['lunes', 'martes', 'miercoles'].find(id => getDay(id)!.exercises.includes(ex))!)!;
+  render(
+    <StoreContext.Provider value={store}>
+      <ExerciseSheet day={day} ex={ex} profileId={P1} today={TODAY} onClose={vi.fn()} onGo={vi.fn()} />
+    </StoreContext.Provider>,
+  );
+  return store;
+}
+
+const rows = () => within(screen.getByRole('list', { name: 'Series' })).getAllByRole('listitem');
+const values = (label: 'Kg' | 'Reps') => rows().map(r => (within(r).getByRole('textbox', { name: label }) as HTMLInputElement).value);
+
+describe('ExerciseSheet', () => {
+  it('sin historial muestra target.sets filas efectivas con reps = repsMax', () => {
+    setup('jalon-pecho');
+    expect(rows()).toHaveLength(4);
+    expect(values('Reps')).toEqual(['12', '12', '12', '12']);
+    expect(values('Kg')).toEqual(['', '', '', '']);
+    expect(screen.getByText(/Sin registros con agarre ancho/)).toBeInTheDocument();
+  });
+
+  it('con historial de la variante muestra sus kg y reps como sugerencia', () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-11-30' });
+    addSet(d, s, 'jalon-pecho', 'jalon-pecho.ancho', 'warmup', 25, 12);
+    for (const kg of [40, 42.5, 42.5, 45]) addSet(d, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', kg, 10);
+    setup('jalon-pecho', d);
+    expect(values('Kg')).toEqual(['25', '40', '42,5', '42,5', '45']);
+    expect(within(rows()[0]!).getByRole('button', { name: /Cambiar a efectiva/ })).toHaveTextContent('C');
+    expect(screen.getByText(/Última vez con agarre ancho, 30 nov/)).toBeInTheDocument();
+  });
+
+  it('cambiar de variante cambia la sugerencia y no toca las series guardadas', async () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'miercoles', date: '2026-11-25' });
+    addSet(d, s, 'dominadas', 'dominadas.asistida', 'working', 30, 8);
+    const store = setup('dominadas', d);
+    expect(screen.getByRole('radio', { name: 'Asistidas en máquina' })).toBeChecked();
+    expect(values('Kg')[0]).toBe('30');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar serie 1' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Con banda' }));
+    expect(values('Kg')).toEqual(['30', '', '', '']);
+    const today = store.getSnapshot().data.sets.filter(x => x.sessionId !== s.id);
+    expect(today.map(x => x.variantId)).toEqual(['dominadas.asistida']);
+    expect(screen.getByText('Asistidas en máquina', { selector: '.set-variant' })).toBeInTheDocument();
+  });
+
+  it('ejercicio de una sola variante no muestra selector', () => {
+    setup('press-maquina-abierto');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('+ Calentamiento añade una fila de calentamiento al principio', async () => {
+    setup('prensa');
+    await userEvent.click(screen.getByRole('button', { name: 'Calentamiento' }));
+    expect(rows()).toHaveLength(5);
+    expect(within(rows()[0]!).getByRole('button', { name: /Cambiar a efectiva/ })).toHaveTextContent('C');
+  });
+
+  it('guardar todas las efectivas anuncia «Ejercicio completo»', async () => {
+    const store = setup('press-maquina-abierto');
+    for (let i = 0; i < 3; i++) {
+      await userEvent.click(screen.getAllByRole('button', { name: /^Guardar serie/ })[0]!);
+    }
+    expect(screen.getByRole('status')).toHaveTextContent('Serie 3 guardada: 12 reps. Ejercicio completo.');
+    expect(store.getSnapshot().data.sets).toHaveLength(3);
+  });
+
+  it('quitar una serie guardada ofrece deshacer y la devuelve a la tabla', async () => {
+    const store = setup('prensa');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar serie 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 guardada. Quitar' }));
+    expect(store.getSnapshot().data.sets).toHaveLength(0);
+    expect(rows()).toHaveLength(4);
+  });
+});

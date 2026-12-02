@@ -1,0 +1,50 @@
+import type { SetType } from '../../domain/types';
+import { LIMITS } from '../../data/schema';
+import { Icon } from '../../ui/Icon';
+import { Stepper } from './Stepper';
+
+export interface SetRowProps {
+  /** Número de serie efectiva (1, 2…); null si es de calentamiento. */
+  number: number | null;
+  type: SetType;
+  kg: number | null;
+  reps: number | null;
+  saved: boolean;
+  suggested?: boolean;
+  /** Nombre de la variante si la serie guardada es de otra distinta a la elegida ahora. */
+  variantTag?: string | undefined;
+  onToggleType(): void;
+  onKg(v: number | null): void;
+  onReps(v: number | null): void;
+  onCheck(): void;
+}
+
+export function SetRow(p: SetRowProps) {
+  const warm = p.type === 'warmup';
+  const what = warm ? 'Calentamiento' : `Serie ${p.number}`;
+  return (
+    <li className={`set-row${p.saved ? ' is-saved' : ''}${warm ? ' is-warmup' : ''}`}>
+      <button
+        type="button"
+        className="set-type mono"
+        onClick={p.onToggleType}
+        aria-label={warm ? 'C, calentamiento. Cambiar a efectiva' : `${p.number}, serie efectiva. Cambiar a calentamiento`}
+        title={warm ? 'Calentamiento: pulsa para hacerla efectiva' : 'Efectiva: pulsa para hacerla de calentamiento'}
+      >
+        {warm ? 'C' : p.number}
+      </button>
+      <Stepper label="Kg" value={p.kg} step={2.5} min={0} max={LIMITS.kgMax} decimals suggested={!!p.suggested} onChange={p.onKg} onEnter={p.saved ? undefined : p.onCheck} />
+      <Stepper label="Reps" value={p.reps} step={1} min={0} max={LIMITS.repsMax} decimals={false} suggested={!!p.suggested} onChange={p.onReps} onEnter={p.saved ? undefined : p.onCheck} />
+      <button
+        type="button"
+        className="set-check"
+        aria-pressed={p.saved}
+        aria-label={p.saved ? `${what} guardada. Quitar` : `Guardar ${what.toLowerCase()}`}
+        onClick={p.onCheck}
+      >
+        <Icon name="check" />
+      </button>
+      {p.variantTag && <span className="set-variant">{p.variantTag}</span>}
+    </li>
+  );
+}

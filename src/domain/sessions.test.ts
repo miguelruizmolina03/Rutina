@@ -171,3 +171,35 @@ describe('compareWithPrevious', () => {
     });
   });
 });
+
+describe('preferredVariant', () => {
+  it('usa la de hoy, luego la última usada y si no la de por defecto', async () => {
+    const { preferredVariant } = await import('./sessions');
+    const d = baseData();
+    const dom = ex('dominadas');
+    expect(preferredVariant(d, P1, dom)).toBe('dominadas.libres');
+    const old = addSession(d, { dayId: 'miercoles', date: '2026-11-25' });
+    addSet(d, old, 'dominadas', 'dominadas.asistida', 'working', 30, 8);
+    expect(preferredVariant(d, P1, dom)).toBe('dominadas.asistida');
+    expect(preferredVariant(d, P2, dom)).toBe('dominadas.libres');
+    const today = addSession(d, { dayId: 'miercoles', date: '2026-12-02', finishedAt: null });
+    addSet(d, today, 'dominadas', 'dominadas.banda', 'working', 0, 8);
+    expect(preferredVariant(d, P1, dom, today.id)).toBe('dominadas.banda');
+  });
+});
+
+describe('remainingDrafts', () => {
+  it('quita una fila sugerida por cada serie guardada del mismo tipo', async () => {
+    const { remainingDrafts } = await import('./sessions');
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-12-02' });
+    const w = addSet(d, s, 'prensa', 'prensa.45', 'warmup', 60, 12);
+    const x = addSet(d, s, 'prensa', 'prensa.45', 'working', 100, 10);
+    const rows = remainingDrafts([
+      { type: 'warmup', kg: 60, reps: 12 },
+      { type: 'working', kg: 100, reps: 10 },
+      { type: 'working', kg: 100, reps: 10 },
+    ], [w, x]);
+    expect(rows).toEqual([{ type: 'working', kg: 100, reps: 10 }]);
+  });
+});
