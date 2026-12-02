@@ -1,0 +1,83 @@
+/* Tokens de Rutina v3. Sistema completo en DESIGN.md. Claro y oscuro con light-dark(). */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#EBF0E8, #0A100E);
+  --bg-2: light-dark(#E2E9DE, #0E1613);
+  --surface: light-dark(#F8FBF6, #131C18);
+  --surface-2: light-dark(#EEF3EB, #18231E);
+  --surface-3: light-dark(#E3EBE0, #1F2C26);
+  --stroke: light-dark(rgba(20, 44, 30, .11), rgba(255, 255, 255, .08));
+  --stroke-2: light-dark(rgba(20, 44, 30, .2), rgba(255, 255, 255, .16));
+  --bar: light-dark(rgba(248, 251, 246, .82), rgba(16, 24, 21, .8));
+  --shadow-c: light-dark(rgba(34, 70, 46, .16), rgba(0, 0, 0, .55));
+  --shadow: 0 18px 40px -22px var(--shadow-c);
+  --shadow-sheet: 0 -24px 60px -20px var(--shadow-c);
+  --scrim: light-dark(rgba(20, 32, 26, .36), rgba(0, 0, 0, .6));
+
+  --text: light-dark(#13201A, #EEF2EC);
+  --muted: light-dark(#4D5C53, #A3AFA7);
+  --faint: light-dark(#5F6D64, #808D85);
+
+  /* Lima: único acento. Relleno en ambos temas; como texto en claro se oscurece (--accent-ink). */
+  --accent: #C8F169;
+  --accent-ink: light-dark(#3F6B0C, #C8F169);
+  --accent-soft: light-dark(rgba(150, 200, 40, .16), rgba(200, 241, 105, .1));
+  --accent-line: light-dark(rgba(80, 130, 20, .42), rgba(200, 241, 105, .4));
+  --on-accent: #10180F;
+
+  --danger-ink: light-dark(#A3321F, #FF9A85);
+  --up-ink: var(--accent-ink);
+  --down-ink: light-dark(#9A5A12, #F4C95D);
+
+  /* Color de cada día: identidad, no acento. Solo disco, baldosa de la figura y brillo de fondo. */
+  --plate-r: #FF7B6B;
+  --plate-b: #6E9BFF;
+  --plate-y: #F4C95D;
+  --on-plate: #10180F;
+
+  /* Color de cada persona. */
+  --person-lime: #C8F169;
+  --person-sky: #8ED8F0;
+
+  --f-display: "Cabinet Grotesk", "Satoshi", system-ui, sans-serif;
+  --f-body: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Escala fija (≈1.2). */
+  --t-xs: .8125rem;
+  --t-sm: .875rem;
+  --t-md: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+  --t-2xl: 2rem;
+  --t-3xl: 2.75rem;
+
+  --r-card: 20px;
+  --r-inner: 14px;
+  --r-pill: 999px;
+
+  --tap: 44px;
+  --gutter: 16px;
+  --content: 760px;
+  --side: 248px;
+  --tabbar-h: 64px;
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+
+  --z-bar: 10;
+  --z-toast: 30;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.plate-r { --plate: var(--plate-r); }
+.plate-b { --plate: var(--plate-b); }
+.plate-y { --plate: var(--plate-y); }
+.person-lime { --person: var(--person-lime); }
+.person-sky { --person: var(--person-sky); }
+
+@media (min-width: 720px) {
+  :root { --gutter: 32px; }
+}

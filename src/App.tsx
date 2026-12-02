@@ -1,7 +1,46 @@
-export function App() {
+import { useEffect, useState } from 'react';
+import { browserStorage, createLocalRepository } from './data/localRepository';
+import { createStore, type Store } from './state/store';
+import { StoreContext, useData } from './state/useApp';
+import { AppShell } from './ui/AppShell';
+import { useHashRoute } from './ui/useHashRoute';
+import { WorkoutScreen } from './features/workout/WorkoutScreen';
+import { HistoryScreen } from './features/history/HistoryScreen';
+import { SettingsScreen } from './features/settings/SettingsScreen';
+import { getDay } from './domain/catalog';
+import './styles/fonts.css';
+import './styles/tokens.css';
+import './styles/base.css';
+
+function useThemeAttribute() {
+  const { theme } = useData();
+  useEffect(() => {
+    const el = document.documentElement;
+    if (theme === 'auto') el.removeAttribute('data-theme');
+    else el.setAttribute('data-theme', theme);
+  }, [theme]);
+}
+
+function Screens() {
+  const [route] = useHashRoute();
+  useThemeAttribute();
+  const plate = route.tab === 'entreno' && route.dayId ? getDay(route.dayId)?.plate : undefined;
   return (
-    <main>
-      <h1>Rutina</h1>
-    </main>
+    <AppShell route={route} plate={plate}>
+      {route.tab === 'entreno' && <WorkoutScreen route={route} />}
+      {route.tab === 'historial' && <HistoryScreen route={route} />}
+      {route.tab === 'ajustes' && <SettingsScreen />}
+    </AppShell>
+  );
+}
+
+export function App({ store: injected }: { store?: Store }) {
+  const [store] = useState<Store>(() => injected ?? createStore(createLocalRepository(browserStorage())));
+  // Cambios hechos en otra pestaña del mismo navegador.
+  useEffect(() => createLocalRepository(browserStorage()).subscribe(() => store.reload()), [store]);
+  return (
+    <StoreContext.Provider value={store}>
+      <Screens />
+    </StoreContext.Provider>
   );
 }
