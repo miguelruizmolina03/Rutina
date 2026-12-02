@@ -1,0 +1,148 @@
+/* Estado de la app. Todas las acciones crean un AppData nuevo (inmutable) y lo guardan en el repositorio.
+   Si guardar falla, la app sigue funcionando en memoria y saveError lo cuenta. */
+import type { LoadResult, Repository } from '../data/repository';
+import { emptyAppData, LIMITS } from '../data/schema';
+import { newId } from '../domain/id';
+import { findSession, localDate } from '../domain/sessions';
+import type { AppData, ProfileColor, Session, SetLog, SetType, Theme } from '../domain/types';
+
+export interface Snapshot {
+  data: AppData;
+  saveError: 'quota' | 'unavailable' | null;
+  loadIssue: LoadResult['issue'];
+}
+
+export interface LogSetInput {
+  profileId: string;
+  dayId: string;
+  exerciseId: string;
+  variantId: string;
+  type: SetType;
+  kg: number | null;
+  reps: number | null;
+}
+
+export type SetPatch = Partial<Pick<SetLog, 'type' | 'kg' | 'reps' | 'variantId'>>;
+type Undo = () => void;
+
+/** Inserta de nuevo un elemento en la posición que tenía. */
+const reinsert = <T>(list: T[], item: T, index: number): T[] => [...list.slice(0, index), item, ...list.slice(index)];
+
+export function createStore(repo: Repository, clock: () => Date = () => new Date()) {
+  const loaded = repo.load();
+  let snapshot: Snapshot = { data: loaded.data, saveError: null, loadIssue: loaded.issue };
+  const listeners = new Set<() => void>();
+
+  const emit = () => listeners.forEach(fn => fn());
+  const stamp = () => clock().toISOString();
+
+  function commit(data: AppData) {
+    const r = repo.save(data);
+    snapshot = { ...snapshot, data, saveError: r.ok ? null : r.reason };
+    emit();
+  }
+
+  const update = (fn: (d: AppData) => AppData) => commit(fn(snapshot.data));
+
+  function logSet(input: LogSetInput): SetLog {
+    const now = clock();
+    const at = now.toISOString();
+    let data = snapshot.data;
+    let session = findSession(data, input.profileId, input.dayId, localDate(now));
+    if (!session || session.source !== 'app') {
+      session = { id: newId(), profileId: input.profileId, dayId: input.dayId, date: localDate(now), startedAt: at, finishedAt: null, source: 'app' };
+      data = { ...data, sessions: [...data.sessions, session] };
+    } else if (session.finishedAt) {
+      const id = session.id;
+      data = { ...data, sessions: data.sessions.map(s => (s.id === id ? { ...s, finishedAt: null } : s)) };
+    }
+    const sid = session.id;
+    const order = data.sets.filter(x => x.sessionId === sid && x.exerciseId === input.exerciseId)
+      .reduce((max, x) => Math.max(max, x.order + 1), 0);
+    const set: SetLog = {
+      id: newId(), sessionId: sid, exerciseId: input.exerciseId, variantId: input.variantId,
+      order, type: input.type, kg: input.kg, reps: input.reps, createdAt: at, updatedAt: at,
+    };
+    commit({ ...data, sets: [...data.sets, set] });
+    return set;
+  }
+
+  function updateSet(id: string, patch: SetPatch) {
+    const at = stamp();
+    update(d => ({ ...d, sets: d.sets.map(x => (x.id === id ? { ...x, ...patch, updatedAt: at } : x)) }));
+  }
+
+  function deleteSet(id: string): Undo {
+    const d = snapshot.data;
+    const setIndex = d.sets.findIndex(x => x.id === id);
+    const set = d.sets[setIndex];
+    if (!set) return () => {};
+    const sets = d.sets.filter(x => x.id !== id);
+    const sessionIndex = d.sessions.findIndex(s => s.id === set.sessionId);
+    const session = d.sessions[sessionIndex];
+    const dropSession = !!session && session.source === 'app' && !sets.some(x => x.sessionId === session.id);
+    commit({ ...d, sets, sessions: dropSession ? d.sessions.filter(s => s.id !== set.sessionId) : d.sessions });
+    return () => update(cur => ({
+      ...cur,
+      sessions: dropSession && session && !cur.sessions.some(s => s.id === session.id) ? reinsert(cur.sessions, session, sessionIndex) : cur.sessions,
+      sets: cur.sets.some(x => x.id === id) ? cur.sets : reinsert(cur.sets, set, setIndex),
+    }));
+  }
+
+  function deleteSession(id: string): Undo {
+    const d = snapshot.data;
+    const index = d.sessions.findIndex(s => s.id === id);
+    const session = d.sessions[index];
+    if (!session) return () => {};
+    const removed = d.sets.map((x, i) => [x, i] as const).filter(([x]) => x.sessionId === id);
+    commit({ ...d, sessions: d.sessions.filter(s => s.id !== id), sets: d.sets.filter(x => x.sessionId !== id) });
+    return () => update(cur => {
+      if (cur.sessions.some(s => s.id === id)) return cur;
+      let sets = cur.sets;
+      for (const [x, i] of removed) sets = reinsert(sets, x, i);
+      return { ...cur, sessions: reinsert(cur.sessions, session, index), sets };
+    });
+  }
+
+  const patchSession = (id: string, patch: Partial<Session>) =>
+    update(d => ({ ...d, sessions: d.sessions.map(s => (s.id === id ? { ...s, ...patch } : s)) }));
+
+  const patchProfile = (id: string, patch: { name?: string; color?: ProfileColor }) =>
+    update(d => ({ ...d, profiles: d.profiles.map(p => (p.id === id ? { ...p, ...patch } : p)) }));
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => { listeners.delete(fn); };
+    },
+    /** Vuelve a leer del repositorio (cambios hechos en otra pestaña). */
+    reload() {
+      const r = repo.load();
+      snapshot = { ...snapshot, data: r.data, loadIssue: r.issue };
+      emit();
+    },
+    logSet,
+    updateSet,
+    deleteSet,
+    deleteSession,
+    finishSession: (id: string) => patchSession(id, { finishedAt: stamp() }),
+    reopenSession: (id: string) => patchSession(id, { finishedAt: null }),
+    setActiveProfile: (id: string) => update(d => (d.profiles.some(p => p.id === id) ? { ...d, activeProfileId: id } : d)),
+    renameProfile(id: string, name: string) {
+      const index = snapshot.data.profiles.findIndex(p => p.id === id);
+      const clean = name.trim().slice(0, LIMITS.nameMax).trim();
+      patchProfile(id, { name: clean || `Persona ${index + 1}` });
+    },
+    setProfileColor: (id: string, color: ProfileColor) => patchProfile(id, { color }),
+    setTheme: (theme: Theme) => update(d => ({ ...d, theme })),
+    replaceAll: (data: AppData) => commit(data),
+    clearAll: () => commit(emptyAppData()),
+    dismissLoadIssue() {
+      snapshot = { ...snapshot, loadIssue: null };
+      emit();
+    },
+  };
+}
+
+export type Store = ReturnType<typeof createStore>;
