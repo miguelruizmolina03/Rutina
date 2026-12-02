@@ -35,7 +35,9 @@
 
 .detail-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 20px; }
 .detail-stats li { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-inner); background: var(--surface); border: 1px solid var(--stroke); }
-.detail-stats strong { font-size: var(--t-xl); font-weight: 500; }
+.detail-stats strong { font-size: var(--t-lg); font-weight: 500; white-space: nowrap; }
+.detail-stats small { font-size: var(--t-xs); color: var(--muted); }
+@media (min-width: 720px) { .detail-stats strong { font-size: var(--t-xl); } }
 .detail-stats span { font-size: var(--t-xs); color: var(--muted); }
 .detail-blocks { display: grid; gap: 10px; margin-bottom: 20px; }
 .detail-block { padding: 14px 16px; box-shadow: none; }

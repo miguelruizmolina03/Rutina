@@ -2,7 +2,7 @@ import { DAYS, getDay } from '../../domain/catalog';
 import { sessionsOf, sessionSummary } from '../../domain/sessions';
 import { useActiveProfile, useData } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
-import { fmtDateLong, fmtDuration, fmtVolume } from '../../ui/format';
+import { fmtDateDay, fmtDuration, fmtVolume } from '../../ui/format';
 import { toHash, type Route } from '../../ui/useHashRoute';
 import { ExerciseHistory } from './ExerciseHistory';
 import { SessionDetail } from './SessionDetail';
@@ -39,7 +39,7 @@ export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'histori
                   <span className="hist-text">
                     <span className="hist-day">{day?.name ?? s.dayId}</span>
                     <span className="hist-date">
-                      {fmtDateLong(s.date)}
+                      {fmtDateDay(s.date)}
                       {s.source === 'legacy' && <span className="tag">Importada de la versión anterior</span>}
                       {s.source === 'app' && !s.finishedAt && <span className="tag tag-live">En curso</span>}
                     </span>

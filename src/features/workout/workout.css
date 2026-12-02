@@ -120,6 +120,8 @@
 .sheet-note { margin-top: -8px; font-size: var(--t-xs); color: var(--faint); }
 .sheet-last { font-size: var(--t-sm); color: var(--muted); padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface-2); }
 .sheet-last .mono { color: var(--text); }
+.last-set { white-space: nowrap; }
+.last-set .sep { color: var(--faint); margin-left: .35em; }
 
 .variants { border: 0; padding: 0; margin: 0; min-width: 0; }
 .variants legend { padding: 0; margin-bottom: 8px; }
@@ -211,7 +213,8 @@
 .summary-title { font: 800 var(--t-2xl)/1 var(--f-display); letter-spacing: -.02em; }
 .summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .summary-stats li { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-inner); background: var(--surface-2); }
-.summary-stats strong { font-size: var(--t-xl); font-weight: 500; }
+.summary-stats strong { font-size: var(--t-lg); font-weight: 500; white-space: nowrap; }
+.summary-stats small { font-size: var(--t-xs); color: var(--muted); }
 .summary-stats span { font-size: var(--t-xs); color: var(--muted); }
 .summary-list { display: grid; }
 .summary-row {
@@ -226,4 +229,4 @@
 .trend-up .summary-trend { background: var(--accent); color: var(--on-accent); }
 .trend-down .summary-trend { color: var(--down-ink); }
 .summary .btn { justify-self: start; }
-@media (max-width: 400px) { .summary-stats strong { font-size: var(--t-lg); } }
+@media (min-width: 720px) { .summary-stats strong { font-size: var(--t-xl); } }

@@ -44,9 +44,9 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
 
       <ul className="detail-stats" aria-label="Resumen">
         <li><strong className="mono">{sum.workingSets}</strong><span>Series efectivas</span></li>
-        <li><strong className="mono">{fmtVolume(sum.volume)} kg</strong><span>Volumen</span></li>
+        <li><strong className="mono">{fmtVolume(sum.volume)}<small> kg</small></strong><span>Volumen</span></li>
         {session.source === 'app' && (
-          <li><strong className="mono">{session.finishedAt ? fmtDuration(session.startedAt, session.finishedAt) : 'En curso'}</strong><span>Duración</span></li>
+          <li><strong className="mono">{session.finishedAt ? fmtDuration(session.startedAt, session.finishedAt, true) : 'En curso'}</strong><span>Duración</span></li>
         )}
       </ul>
 

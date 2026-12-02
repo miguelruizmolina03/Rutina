@@ -178,7 +178,7 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
 
         <p className="sheet-last">
           {last.length > 0 && lastDate
-            ? <>Última vez{ex.variants.length > 1 ? ` con ${variant.name.toLowerCase()}` : ''}, {fmtDateShort(lastDate)}: <span className="mono">{last.map(fmtSet).join(' · ')}</span></>
+            ? <>Última vez{ex.variants.length > 1 ? ` con ${variant.name.toLowerCase()}` : ''}, {fmtDateShort(lastDate)}: <wbr />{last.map((x, i) => <span key={x.id} className="mono last-set">{i > 0 && <span className="sep" aria-hidden="true">· </span>}{fmtSet(x)}</span>)}</>
             : `Sin registros${ex.variants.length > 1 ? ` con ${variant.name.toLowerCase()}` : ''}. Apunta tu primera serie.`}
         </p>
 

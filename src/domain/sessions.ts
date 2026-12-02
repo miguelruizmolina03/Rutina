@@ -42,7 +42,8 @@ export function lastPerformance(data: AppData, profileId: string, exerciseId: st
 
 /** Filas propuestas para hoy: lo de la última vez, completando hasta las series efectivas del objetivo. */
 export function suggestRows(ex: Exercise, last: SetLog[]): SetDraft[] {
-  const rows: SetDraft[] = last.map(({ type, kg, reps }) => ({ type, kg, reps }));
+  // Las series importadas de la v2 no tienen repeticiones: se propone el máximo del objetivo.
+  const rows: SetDraft[] = last.map(({ type, kg, reps }) => ({ type, kg, reps: reps ?? (type === 'working' ? ex.target.repsMax : null) }));
   const lastWorking = [...rows].reverse().find(r => r.type === 'working');
   const filler: SetDraft = lastWorking ?? { type: 'working', kg: null, reps: ex.target.repsMax };
   let working = rows.filter(r => r.type === 'working').length;

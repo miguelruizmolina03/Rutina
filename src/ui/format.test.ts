@@ -28,5 +28,6 @@ describe('formatos', () => {
   it('duración', () => {
     expect(fmtDuration('2026-12-02T18:00:00Z', '2026-12-02T18:24:30Z')).toBe('25 min');
     expect(fmtDuration('2026-12-02T18:00:00Z', '2026-12-02T19:05:00Z')).toBe('1 h 05 min');
+    expect(fmtDuration('2026-12-02T18:00:00Z', '2026-12-02T19:05:00Z', true)).toBe('1 h 05');
   });
 });

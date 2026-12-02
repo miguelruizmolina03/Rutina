@@ -30,10 +30,15 @@ const parseLocal = (date: string) => {
 export const fmtDateShort = (date: string): string =>
   parseLocal(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
 
+export const fmtDateDay = (date: string): string =>
+  parseLocal(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const fmtDateLong = (date: string): string =>
   parseLocal(date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function fmtDuration(fromIso: string, toIso: string): string {
+export function fmtDuration(fromIso: string, toIso: string, compact = false): string {
   const min = Math.max(0, Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 60000));
-  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  if (min < 60) return `${min} min`;
+  const hm = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+  return compact ? hm : `${hm} min`;
 }

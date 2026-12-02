@@ -24,7 +24,7 @@ export function SessionSummary({ sessionId, canReopen = true }: { sessionId: str
       <ul className="summary-stats" aria-label="Resumen">
         <li><strong className="mono">{exercises}</strong><span>Ejercicios</span></li>
         <li><strong className="mono">{workingSets}</strong><span>Series efectivas</span></li>
-        <li><strong className="mono">{fmtVolume(volume)} kg</strong><span>Volumen</span></li>
+        <li><strong className="mono">{fmtVolume(volume)}<small> kg</small></strong><span>Volumen</span></li>
       </ul>
       <ul className="summary-list">
         {Object.entries(trends).map(([exerciseId, trend]) => {

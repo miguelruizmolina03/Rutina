@@ -8,9 +8,6 @@ import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import { HistoryScreen } from './features/history/HistoryScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { getDay } from './domain/catalog';
-import './styles/fonts.css';
-import './styles/tokens.css';
-import './styles/base.css';
 
 function useThemeAttribute() {
   const { theme } = useData();

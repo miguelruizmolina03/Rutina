@@ -1,44 +1,62 @@
-# Rutina 3 días
+# Rutina
 
-App web estática para seguir la rutina de gimnasio entre dos personas. Sin dependencias ni build: se abre `index.html` en el navegador (también funciona con doble clic, desde `file://`).
+App de entreno para dos personas: rutina de 3 días, variantes de cada ejercicio, series de calentamiento y efectivas con su peso y repeticiones, e historial de sesiones. Publicada en GitHub Pages: <https://miguelruizmolina03.github.io/Rutina/>.
 
 ## Qué hace
 
-- Un día a la vista, con chips para cambiar de día (en móvil, barra flotante inferior). Se puede enlazar a un día con `index.html#martes`.
-- Selector de persona en la barra superior. Cada persona tiene sus ejercicios marcados y sus kilos.
-- Marcar ejercicio como hecho, apuntar los kilos usados y ver el progreso del día y de la semana en el panel lateral.
-- «Desmarcar día» y «Desmarcar semana» solo afectan a quien está entrenando; los kilos se mantienen.
-- Los nombres se cambian con el lápiz del panel «Personas».
-- Todo se guarda en `localStorage` del navegador (clave `rutina:v2`). Lo marcado con la versión anterior pasa a la persona 1.
+- **Entreno:** el día de hoy a la vista (o el que toque en la rotación). Cada ejercicio muestra la variante, el objetivo, lo que hiciste la última vez y cuántas series efectivas llevas.
+- **Ficha del ejercicio:** eliges la variante y apuntas cada serie: tipo (**C** calentamiento o número de serie efectiva), kg y repeticiones. Las filas salen rellenas con lo de la última vez con esa variante; un toque al check y queda guardada. Quitar una serie se puede deshacer.
+- **Sesiones con fecha:** cada entreno se guarda con su fecha y no se borra al cambiar de semana. «Terminar entreno» muestra un resumen (series, volumen y si mejoras respecto a la última vez).
+- **Historial:** sesiones por fecha, detalle de cada una y tabla por ejercicio y variante.
+- **Ajustes:** nombres y color de cada persona, tema claro u oscuro, exportar e importar una copia en JSON y borrar todo.
 
-> Los datos viven en cada navegador: si cada uno usa su móvil, cada móvil tiene su copia.
+> Los datos viven en el navegador de cada móvil (`localStorage`, clave `rutina:v3`). Exporta una copia de vez en cuando. La conexión con Supabase está planificada (fase 2).
 
-## Estructura
+## Desarrollo
 
-```
-index.html          Estructura de la página
-full-body.html      Redirección a index.html (enlaces antiguos)
-DESIGN.md           Sistema de diseño: colores, tipografía, componentes y prohibiciones
-css/fonts.css       @font-face de las fuentes locales
-css/styles.css      Estilos
-js/routine.js       Datos de la rutina (lo único que hay que tocar para cambiar ejercicios)
-js/figures.js       Figuras SVG de cada ejercicio
-js/icons.js         Iconos de Phosphor (copia de assets/icons/)
-js/store.js         Guardado por persona en localStorage
-js/app.js           Pintado de la página y eventos
-assets/fonts/       Satoshi, Cabinet Grotesk y JetBrains Mono (woff2)
-assets/icons/       SVG originales de Phosphor
-assets/favicon.svg  Icono
+Requiere Node 22 o superior.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173/Rutina/
+npm test           # pruebas (Vitest)
+npm run lint
+npm run typecheck
+npm run build      # genera dist/
+npm run preview    # sirve dist/ como en producción, con la CSP activa
 ```
 
 ## Cambiar la rutina
 
-Edita `js/routine.js`. Cada ejercicio tiene:
+Todo está en [`src/domain/catalog.ts`](src/domain/catalog.ts): días, ejercicios, objetivos (`t(series, repsMin, repsMax, descansoEnSegundos)`) y variantes.
 
-```js
-{ fig: 'jalon', name: 'Jalón al pecho', tip: '...', muscles: ['Dorsal'], sets: '4 × 10-12', rest: '90 s' }
+- Los **ids** de ejercicio y variante son estables: las series guardadas apuntan a ellos. Cambiar nombres, consejos u orden es seguro; cambiar un id que ya tiene series las deja huérfanas.
+- La primera variante de la lista es la de por defecto. Un ejercicio con una sola variante no muestra selector.
+- `fig` es una figura de [`src/domain/figures-data.js`](src/domain/figures-data.js).
+- `isNew: true` muestra la etiqueta «Nuevo».
+
+## Estructura
+
+```
+src/domain/     Tipos, catálogo de la rutina, figuras y lógica pura de sesiones
+src/data/       Validación (zod), repositorio local, migración de la v2 y exportar/importar
+src/state/      Estado global y acciones (con deshacer)
+src/ui/         Piezas comunes: estructura, iconos, figuras, avisos, rutas, formatos
+src/features/   Pantallas: workout (entreno y ficha), history, settings
+src/styles/     Tokens, base y fuentes
+public/         Fuentes, favicon, script del tema y redirección de full-body.html
+docs/           Diseño y plan de la v3
 ```
 
-- `fig` es una clave de `js/figures.js`. Las disponibles: `jalon, remo, inclinado, pressab, prensa, extension, curl, martillo, frances, polea, militar, laterales, incl2, pred, tras, press, aperturas, remoalto, dominadas, rumano, femoral, gemelos`.
-- Añade `nuevo: true` para marcarlo como recién añadido.
-- Si cambias el orden de los ejercicios de un día, lo marcado y los kilos de ese día se desplazan (se guardan por posición).
+## Publicación
+
+GitHub Actions compila y publica en Pages en cada push a `main` ([`deploy.yml`](.github/workflows/deploy.yml)); cada PR pasa lint, tipos, pruebas, auditoría y build ([`ci.yml`](.github/workflows/ci.yml)).
+
+**Una sola vez, quien administra el repo:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+
+## Seguridad
+
+- Content-Security-Policy estricta en `<meta>` (GitHub Pages no permite cabeceras): solo recursos propios, sin scripts ni estilos en línea.
+- Todo lo que se lee del navegador o se importa se valida con zod; datos dañados no rompen la app (se guarda una copia en `rutina:v3:descartado`).
+- Dependencias mínimas y fijadas, Dependabot semanal y `npm audit` en CI. Acciones de GitHub fijadas por SHA y con permisos mínimos.
+- Para la fase 2 (Supabase) ver la sección 7 de [`docs/superpowers/specs/2026-12-02-rutina-v3-design.md`](docs/superpowers/specs/2026-12-02-rutina-v3-design.md).

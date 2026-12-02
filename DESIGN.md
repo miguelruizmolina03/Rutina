@@ -1,80 +1,72 @@
-# Design System: Rutina 3 días
+# Design System: Rutina v3
 
 ## 1. Ambiente
 
-App de entreno moderna, oscura y cuidada, en la línea de las apps de gestión que usamos (fondo con luz ambiental, tarjetas de cristal, chips y un acento lima). Se abre en el móvil entre series: un día a la vista, tarjetas grandes, marcar y apuntar kilos con un toque.
+App de entreno que se usa entre series, con una mano. Modo **Operate**: lo primero es apuntar rápido; la identidad vive en los detalles (discos de día como discos de pesas, figuras que hacen una repetición, acento lima).
 
-- **Densidad 4/10** (equilibrada, con aire): tarjetas con mucho padding, nada apretado.
-- **Variación 5/10** (desplazada): rejilla de tarjetas + panel lateral en escritorio, barra flotante inferior en móvil.
-- **Movimiento 5/10** (CSS fluido): entrada escalonada de tarjetas al cambiar de día, fundido del brillo ambiental, respuesta táctil al marcar.
+- **Densidad 6/10:** tarjetas de ejercicio de 92 px en móvil; caben 5 o 6 sin scroll.
+- **Variación 3/10:** estructura de app conocida (pestañas abajo en móvil, barra lateral en escritorio). Nada de inventar controles.
+- **Movimiento 3/10:** solo para estado y continuidad (hoja que sube, botón que se hunde, fila que se tiñe al guardar).
 
-Estilo base: `high-end-visual-design`, arquetipo *Ethereal Glass* adaptado a verde bosque, con tarjetas de doble borde suave.
-
-**Tema:** claro y oscuro. Por defecto sigue al sistema. El botón redondo de la barra superior, junto a las personas, muestra el tema aplicado (sol en claro, luna en oscuro) y al pulsarlo cambia al otro; la elección se fija con `data-theme` en `<html>` y se guarda en `localStorage`. Un script en `<head>` lo aplica antes de pintar. Toda la página cambia a la vez; ninguna sección se invierte.
+**Tema:** claro y oscuro. Por defecto sigue al sistema; en Ajustes se fija con `data-theme` en `<html>`. `public/theme-boot.js` lo aplica antes de pintar.
 
 ## 2. Paleta y roles
 
-Tokens con `light-dark(claro, oscuro)` en `css/styles.css`.
+Tokens con `light-dark(claro, oscuro)` en `src/styles/tokens.css`.
 
-| Token | Claro | Oscuro | Rol |
-|---|---|---|---|
-| `--bg` | `#EBF0E8` | `#0A100E` | Fondo base (salvia pálido / casi negro verdoso) |
-| `--card` | `rgba(255,255,255,.66)` | `rgba(255,255,255,.045)` | Relleno de tarjetas |
-| `--glass-2` | `rgba(20,44,30,.05)` | `rgba(255,255,255,.075)` | Controles, chips, filas activas |
-| `--stroke` | `rgba(20,44,30,.10)` | `rgba(255,255,255,.08)` | Borde de 1 px de tarjetas |
-| `--stroke-2` | `rgba(20,44,30,.18)` | `rgba(255,255,255,.16)` | Borde de controles |
-| `--text` | `#13201A` | `#EEF2EC` | Texto principal |
-| `--muted` | `#4D5C53` | `#A3AFA7` | Texto secundario |
-| `--faint` | `#5F6D64` | `#808D85` | Etiquetas pequeñas |
-| `--accent` | `#C8F169` | `#C8F169` | **Único acento** como relleno: activo, hecho, chips de día |
-| `--accent-ink` | `#3F6B0C` | `#C8F169` | El mismo acento como texto, icono o foco (en claro se oscurece para cumplir contraste) |
-| `--on-accent` | `#10180F` | `#10180F` | Texto sobre lima |
-
-**Color de día** (identidad del día, no acento): Lunes coral `#FF7B6B`, Martes azul `#6E9BFF`, Miércoles ámbar `#F4C95D`. Solo en el disco del día, el material de la figura y el brillo ambiental de fondo.
+| Token | Rol |
+|---|---|
+| `--bg`, `--bg-2` | Fondo de la página y de la barra lateral |
+| `--surface`, `--surface-2`, `--surface-3` | Tarjetas, campos y piezas internas, etiquetas |
+| `--stroke`, `--stroke-2` | Bordes de 1 px de tarjetas y de controles |
+| `--text`, `--muted`, `--faint` | Texto principal, secundario y etiquetas / sugerencias |
+| `--accent` `#C8F169` | **Único acento** como relleno: día activo, serie guardada, check, mejora |
+| `--accent-ink` | El acento como texto o foco (oscuro en claro para cumplir contraste) |
+| `--accent-soft`, `--accent-line` | Fila guardada, ejercicio completo, sesión en curso |
+| `--danger-ink`, `--down-ink` | Borrar y empeorar |
+| `--plate-r/b/y` | Color del día (Lunes coral, Martes azul, Miércoles ámbar): disco, baldosa de la figura y brillo de fondo |
+| `--person-lime/sky` | Color de cada persona en su avatar |
 
 Nunca `#000` ni `#FFF` puros. Nada de degradados morados ni brillos de neón.
 
 ## 3. Tipografía
 
-Alojadas en `assets/fonts/`.
+Alojadas en `public/fonts/`. Escala fija en rem (`--t-xs` 13 px … `--t-3xl` 44 px), razón ≈1,2.
 
-- **Display: Cabinet Grotesk 800/700.** Títulos de día y de ejercicio. Tracking `-0.02em`, `line-height: 1`. Caja normal, nunca todo mayúsculas.
-- **Texto: Satoshi 400/500/700.** Interfaz, consejos, botones. Mínimo 14 px.
-- **Datos: JetBrains Mono 500.** Series, descansos y kilos, dentro de chips (como los crotales de la referencia). Cifras tabulares.
+- **Satoshi 400/500/700:** toda la interfaz. Mínimo 13 px solo en metadatos; texto de lectura 14-16 px.
+- **JetBrains Mono:** solo números (kg, reps, objetivos, contadores, volumen), con cifras tabulares.
+- **Cabinet Grotesk 800:** solo títulos de pantalla (nombre del día, Historial, Ajustes), título de la ficha y del resumen. Tracking `-0.03em`.
 
 ## 4. Componentes
 
-- **Radios (regla fija):** tarjetas 24 px, piezas internas (figura, campos) 16 px, botones, chips y navegación en píldora completa. Discos de día, círculos.
-- **Barra superior:** píldora flotante con cristal (`backdrop-filter`, único elemento con desenfoque junto a la barra inferior). Marca a la izquierda, selector de persona con avatar a la derecha.
-- **Chips de día:** píldoras con disco de color + nombre + contador. La activa, rellena en lima.
-- **Tarjeta de ejercicio:** cristal, borde 1 px, brillo interior arriba. Figura sobre baldosa teñida del color del día, nombre, consejo, chips (series, descanso en mono; músculos en Satoshi), y pie con campo de kilos y botón «Marcar / Hecho».
-- **Botón Hecho:** píldora. Sin marcar: cristal con borde. Marcada: lima con texto oscuro e icono de check. La tarjeta pasa a borde lima tenue.
-- **Aviso «Nuevo»:** tarjeta de aviso encima de la rejilla cuando el día trae un ejercicio nuevo.
-- **Panel lateral:** personas (nombres editables y total semanal), semana (un renglón por día con marcas de progreso), nota de entreno y «Desmarcar semana».
-- **Iconos:** Phosphor bold, un solo grosor. Nunca emojis.
+- **Radios:** tarjetas 20 px, piezas internas 14 px, filas de series 16 px, botones y chips en píldora, discos en círculo.
+- **Estructura:** barra superior con marca y selector de persona (móvil y tableta); pestañas inferiores Entreno · Historial · Ajustes (< 1024 px); barra lateral de 248 px (≥ 1024 px). Solo las barras fijas llevan `backdrop-filter`.
+- **Selector de día:** segmentado de 3, con disco, nombre y `hechos/total`. El activo, en lima.
+- **Tarjeta de ejercicio:** enlace completo. Figura en baldosa teñida del día, nombre, variante y objetivo, «Última vez», y a la derecha `2/4` con marcas o un check lima al completar.
+- **Ficha del ejercicio:** `<dialog>` modal; hoja inferior en móvil, panel derecho de 480 px en escritorio. Variante como radios en píldora, «Última vez», tabla de series, añadir calentamiento o serie, anterior y siguiente.
+- **Fila de serie:** etiqueta de tipo (**C** con contorno = calentamiento; número relleno = efectiva; pulsar alterna), kg y reps con −/+ (los botones se ocultan por debajo de 420 px: el teclado numérico es más rápido) y check. Guardada: fondo `--accent-soft` y check lima. Sugerencia sin tocar: valores en `--faint`.
+- **Avisos:** toast oscuro abajo con «Deshacer» durante 6 s (se para con la pestaña oculta). Todo borrado se deshace o se confirma.
+- **Iconos:** Phosphor bold (`src/ui/Icon.tsx`). Nunca emojis.
 
 ## 5. Maquetación
 
-- Contenedor 1200 px centrado.
-- **≥ 1024 px:** columna principal + panel lateral de 340 px fijo al hacer scroll. Ejercicios en 2 columnas.
-- **< 1024 px:** una columna; el panel va después de los ejercicios.
-- **< 720 px:** barra inferior flotante con los 3 días; los chips de día se ocultan.
+- Contenido de 760 px como máximo; margen lateral 16 px (32 px desde 720 px).
 - Sin scroll horizontal; áreas táctiles mínimas de 44 px.
 
 ## 6. Movimiento
 
-- Curva `cubic-bezier(.32,.72,0,1)`, 240-600 ms. Solo `transform`, `opacity` y colores.
-- Cambio de día: las tarjetas entran escalonadas (subida de 12 px + fundido, 50 ms entre cada una) y el brillo de fondo funde al color del día.
-- Botones: `scale(.97)` al pulsar.
-- **Figuras de ejercicio animadas** (SMIL dentro del SVG, `js/figures.js`): cada una pasa de la postura A a la B y vuelve, como una repetición controlada de 3,2 s (sube, aguanta, baja). Solo se mueven las que están en pantalla, cada tarjeta con un desfase de 0,45 s; al marcar el ejercicio como hecho vuelven a la postura A y se paran.
-- `prefers-reduced-motion: reduce` desactiva todas las animaciones y transiciones; las figuras se quedan quietas en la postura A.
+- Curvas: `--ease-out` `cubic-bezier(.23,1,.32,1)` para respuestas; `--ease-drawer` `cubic-bezier(.32,.72,0,1)` para la hoja.
+- Hoja: 240 ms con `@starting-style`. Botones: `scale(.97)` al pulsar, 160 ms. Colores: 160 ms.
+- Sin entrada escalonada al cambiar de día ni animación en steppers o navegación (se repiten decenas de veces por sesión).
+- **Figuras** (SMIL, `src/domain/figures-data.js`): una repetición de 3,2 s, solo si están en pantalla, con desfase por tarjeta; al completar el ejercicio vuelven a la postura inicial y se paran.
+- `prefers-reduced-motion: reduce` quita transiciones, animaciones y el movimiento de las figuras.
 
 ## 7. Prohibido
 
-- Emojis, guiones largos, Inter, serifas, secciones con el tema invertido.
-- Lima (`--accent`) como color de texto: usar `--accent-ink`.
+- Emojis, guiones largos, Inter, serifas.
+- Etiquetas encima de los títulos (kickers).
+- Lima como color de texto: usar `--accent-ink`.
 - Más de un acento; colores de día fuera de su sitio.
-- `transition: all`; animar tamaño o posición.
+- `transition: all`; animar tamaño o posición del diseño.
 - Desenfoque en elementos que hacen scroll.
-- Etiquetas en mayúsculas espaciadas encima de cada título.
-- Librerías externas: la web es estática y sin dependencias.
+- Estilos o scripts en línea en el HTML (los bloquea la CSP).

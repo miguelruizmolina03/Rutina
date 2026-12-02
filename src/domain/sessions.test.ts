@@ -92,6 +92,13 @@ describe('suggestRows', () => {
     ]);
   });
 
+  it('sin repeticiones guardadas (datos de la v2) propone repsMax', () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-11-30', source: 'legacy' });
+    addSet(d, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', 45, null);
+    expect(suggestRows(ex('jalon-pecho'), setsFor(d, s.id, 'jalon-pecho'))[0]).toEqual({ type: 'working', kg: 45, reps: 12 });
+  });
+
   it('completa hasta target.sets efectivas repitiendo la última', () => {
     const d = baseData();
     const s = addSession(d, { dayId: 'lunes', date: '2026-11-30' });
