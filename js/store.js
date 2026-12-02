@@ -1,5 +1,5 @@
 /* Estado guardado en el navegador (localStorage), separado por persona.
-   Forma: { names: [a, b], active: 0|1, day: 'lunes', people: [{ done: {clave: true}, kg: {clave: '40'} }, {...}] }
+   Forma: { names: [a, b], active: 0|1, day: 'lunes', theme: 'auto|light|dark', people: [{ done: {clave: true}, kg: {clave: '40'} }, {...}] }
    La clave de cada ejercicio es `${idDelDia}${índice}`, igual que en la versión anterior. */
 window.Rutina = window.Rutina || {};
 
@@ -11,6 +11,7 @@ window.Rutina = window.Rutina || {};
     names: ['Persona 1', 'Persona 2'],
     active: 0,
     day: '',
+    theme: 'auto',
     people: [{ done: {}, kg: {} }, { done: {}, kg: {} }]
   });
 
@@ -25,6 +26,7 @@ window.Rutina = window.Rutina || {};
       if (Array.isArray(saved.names)) state.names = [0, 1].map(i => String(saved.names[i] || state.names[i]).slice(0, 24));
       if (saved.active === 1) state.active = 1;
       if (typeof saved.day === 'string') state.day = saved.day;
+      if (saved.theme === 'light' || saved.theme === 'dark') state.theme = saved.theme;
       if (Array.isArray(saved.people)) {
         state.people = [0, 1].map(i => ({
           done: Object.assign({}, saved.people[i] && saved.people[i].done),
@@ -60,6 +62,8 @@ window.Rutina = window.Rutina || {};
     setActive(i) { state.active = i === 1 ? 1 : 0; save(); },
     get day() { return state.day; },
     setDay(id) { state.day = id; save(); },
+    get theme() { return state.theme; },
+    setTheme(t) { state.theme = t === 'light' || t === 'dark' ? t : 'auto'; save(); },
     isDoneBy: (i, k) => !!state.people[i].done[k],
     setName(i, name) {
       const clean = String(name).trim().slice(0, 24);

@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rutina de 3 días</title>
 <meta name="description" content="Rutina de gimnasio de 3 días para dos personas: ejercicios, series, descansos, kilos y lo que ya está hecho.">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0A100E">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EBF0E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A100E" media="(prefers-color-scheme: dark)">
+<script>
+  /* Aplica el tema guardado antes de pintar, para que no parpadee. */
+  try { var t = (JSON.parse(localStorage.getItem('rutina:v2')) || {}).theme; if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/styles.css">
@@ -27,9 +32,12 @@
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">Rutina</span>
     </a>
-    <div class="who" id="who" role="group" aria-label="Quién entrena">
-      <button type="button" data-person="0" aria-pressed="true"><span class="avatar" data-initial="0">P</span><span class="who-name" data-label="0">Persona 1</span></button>
-      <button type="button" data-person="1" aria-pressed="false"><span class="avatar" data-initial="1">P</span><span class="who-name" data-label="1">Persona 2</span></button>
+    <div class="topbar-actions">
+      <button class="theme-btn" type="button" id="theme" aria-label="Cambiar a modo oscuro"></button>
+      <div class="who" id="who" role="group" aria-label="Quién entrena">
+        <button type="button" data-person="0" aria-pressed="true"><span class="avatar" data-initial="0">P</span><span class="who-name" data-label="0">Persona 1</span></button>
+        <button type="button" data-person="1" aria-pressed="false"><span class="avatar" data-initial="1">P</span><span class="who-name" data-label="1">Persona 2</span></button>
+      </div>
     </div>
   </div>
 </header>

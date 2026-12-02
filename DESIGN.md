@@ -10,22 +10,25 @@ App de entreno moderna, oscura y cuidada, en la línea de las apps de gestión q
 
 Estilo base: `high-end-visual-design`, arquetipo *Ethereal Glass* adaptado a verde bosque, con tarjetas de doble borde suave.
 
-**Tema:** solo oscuro, por petición expresa (el aspecto de referencia es oscuro).
+**Tema:** claro y oscuro. Por defecto sigue al sistema. El botón redondo de la barra superior, junto a las personas, muestra el tema aplicado (sol en claro, luna en oscuro) y al pulsarlo cambia al otro; la elección se fija con `data-theme` en `<html>` y se guarda en `localStorage`. Un script en `<head>` lo aplica antes de pintar. Toda la página cambia a la vez; ninguna sección se invierte.
 
 ## 2. Paleta y roles
 
-| Token | Valor | Rol |
-|---|---|---|
-| `--bg` | `#0A100E` | Fondo base, casi negro verdoso |
-| `--glass` | `rgba(255,255,255,.045)` | Relleno de tarjetas |
-| `--glass-2` | `rgba(255,255,255,.075)` | Controles, chips, tarjetas en hover |
-| `--stroke` | `rgba(255,255,255,.08)` | Borde de 1 px de tarjetas |
-| `--stroke-2` | `rgba(255,255,255,.16)` | Borde de controles, foco suave |
-| `--text` | `#EEF2EC` | Texto principal |
-| `--muted` | `#A3AFA7` | Texto secundario |
-| `--faint` | `#808D85` | Etiquetas pequeñas |
-| `--accent` | `#C8F169` | **Único acento**: activo, hecho, números clave, foco |
-| `--on-accent` | `#10180F` | Texto sobre lima |
+Tokens con `light-dark(claro, oscuro)` en `css/styles.css`.
+
+| Token | Claro | Oscuro | Rol |
+|---|---|---|---|
+| `--bg` | `#EBF0E8` | `#0A100E` | Fondo base (salvia pálido / casi negro verdoso) |
+| `--card` | `rgba(255,255,255,.66)` | `rgba(255,255,255,.045)` | Relleno de tarjetas |
+| `--glass-2` | `rgba(20,44,30,.05)` | `rgba(255,255,255,.075)` | Controles, chips, filas activas |
+| `--stroke` | `rgba(20,44,30,.10)` | `rgba(255,255,255,.08)` | Borde de 1 px de tarjetas |
+| `--stroke-2` | `rgba(20,44,30,.18)` | `rgba(255,255,255,.16)` | Borde de controles |
+| `--text` | `#13201A` | `#EEF2EC` | Texto principal |
+| `--muted` | `#4D5C53` | `#A3AFA7` | Texto secundario |
+| `--faint` | `#5F6D64` | `#808D85` | Etiquetas pequeñas |
+| `--accent` | `#C8F169` | `#C8F169` | **Único acento** como relleno: activo, hecho, chips de día |
+| `--accent-ink` | `#3F6B0C` | `#C8F169` | El mismo acento como texto, icono o foco (en claro se oscurece para cumplir contraste) |
+| `--on-accent` | `#10180F` | `#10180F` | Texto sobre lima |
 
 **Color de día** (identidad del día, no acento): Lunes coral `#FF7B6B`, Martes azul `#6E9BFF`, Miércoles ámbar `#F4C95D`. Solo en el disco del día, el material de la figura y el brillo ambiental de fondo.
 
@@ -67,7 +70,8 @@ Alojadas en `assets/fonts/`.
 
 ## 7. Prohibido
 
-- Emojis, guiones largos, Inter, serifas, tema claro mezclado.
+- Emojis, guiones largos, Inter, serifas, secciones con el tema invertido.
+- Lima (`--accent`) como color de texto: usar `--accent-ink`.
 - Más de un acento; colores de día fuera de su sitio.
 - `transition: all`; animar tamaño o posición.
 - Desenfoque en elementos que hacen scroll.

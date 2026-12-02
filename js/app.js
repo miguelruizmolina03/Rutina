@@ -57,7 +57,10 @@
 
   function renderPeople() {
     const names = store.names();
-    $$('[data-person]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.person === store.active)));
+    $$('#who [data-person]').forEach(b => {
+      b.setAttribute('aria-pressed', String(+b.dataset.person === store.active));
+      b.setAttribute('aria-label', names[+b.dataset.person]); // en móvil el nombre del inactivo se oculta
+    });
     $$('[data-label]').forEach(el => { el.textContent = names[+el.dataset.label]; });
     $$('[data-initial]').forEach(el => { el.textContent = (names[+el.dataset.initial].trim()[0] || '?').toUpperCase(); });
     $$('[data-name]').forEach(inp => { if (document.activeElement !== inp) inp.value = names[+inp.dataset.name]; });
@@ -201,6 +204,28 @@
     renderPeople();
   });
   $('#names').addEventListener('submit', ev => ev.preventDefault());
+
+  /* ---------- Tema: sigue al sistema hasta que se pulsa el botón ---------- */
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const effectiveTheme = () => store.theme === 'auto' ? (systemDark.matches ? 'dark' : 'light') : store.theme;
+
+  function applyTheme() {
+    const t = store.theme;
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    // El icono muestra el tema aplicado: sol en claro, luna en oscuro.
+    const dark = effectiveTheme() === 'dark';
+    const btn = $('#theme');
+    btn.innerHTML = icon(dark ? 'moon' : 'sun');
+    btn.setAttribute('aria-label', dark ? 'Modo oscuro activo. Cambiar a modo claro' : 'Modo claro activo. Cambiar a modo oscuro');
+    btn.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+  $('#theme').addEventListener('click', () => {
+    store.setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+    applyTheme();
+  });
+  systemDark.addEventListener('change', applyTheme);
+  applyTheme();
 
   window.addEventListener('hashchange', () => selectDay(location.hash.slice(1)));
 
