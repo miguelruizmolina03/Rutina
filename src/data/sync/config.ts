@@ -3,13 +3,15 @@
 export interface CloudConfig { url: string; key: string }
 
 export function readCloudConfig(env: Record<string, unknown> = import.meta.env): CloudConfig | null {
-  const url = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim().replace(/\/+$/, '') : '';
+  const raw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : '';
   const key = typeof env.VITE_SUPABASE_PUBLISHABLE_KEY === 'string' ? env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() : '';
-  if (!url || !key) return null;
+  if (!raw || !key) return null;
   try {
-    if (new URL(url).protocol !== 'https:') return null;
+    const u = new URL(raw);
+    if (u.protocol !== 'https:') return null;
+    // Solo el dominio: si se copió con /rest/v1/ u otra ruta, Supabase responde «Invalid path specified».
+    return { url: u.origin, key };
   } catch {
     return null;
   }
-  return { url, key };
 }
