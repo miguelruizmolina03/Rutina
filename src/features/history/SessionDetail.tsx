@@ -93,7 +93,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                         onKg={kg => store.updateSet(x.id, { kg })}
                         onReps={reps => store.updateSet(x.id, { reps })}
                         onCheck={() => removeSet(x)}
-                        onSwipeDelete={() => removeSet(x)}
+                        onDelete={() => removeSet(x)}
                       />
                     ))}
                   </ol>

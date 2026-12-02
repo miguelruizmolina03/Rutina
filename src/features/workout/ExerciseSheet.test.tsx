@@ -8,6 +8,7 @@ import type { AppData } from '../../domain/types';
 import { createStore } from '../../state/store';
 import { StoreContext } from '../../state/useApp';
 import { ExerciseSheet } from './ExerciseSheet';
+import { Toaster } from '../../ui/Toaster';
 
 const TODAY = new Date(2026, 11, 2, 18, 0);
 
@@ -19,6 +20,7 @@ function setup(exerciseId: string, data: AppData = baseData()) {
   render(
     <StoreContext.Provider value={store}>
       <ExerciseSheet day={day} ex={ex} profileId={P1} today={TODAY} onClose={vi.fn()} onGo={vi.fn()} />
+      <Toaster />
     </StoreContext.Provider>,
   );
   return store;
@@ -90,6 +92,17 @@ describe('ExerciseSheet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar serie 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Serie 1 guardada. Quitar' }));
     expect(store.getSnapshot().data.sets).toHaveLength(0);
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('una fila sugerida se puede borrar y recuperar con deshacer', async () => {
+    const store = setup('press-maquina');
+    expect(rows()).toHaveLength(4);
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar serie 4' }));
+    expect(rows()).toHaveLength(3);
+    expect(store.getSnapshot().data.sets).toHaveLength(0);
+    // El aviso más reciente (los de otras pruebas pueden seguir en la lista global de avisos).
+    await userEvent.click(screen.getAllByRole('button', { name: 'Deshacer' }).at(-1)!);
     expect(rows()).toHaveLength(4);
   });
 });

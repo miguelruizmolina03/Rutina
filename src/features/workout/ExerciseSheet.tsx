@@ -52,6 +52,14 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
     announce(`${label}: ${fmtSet(set)}.${set.type === 'working' && working === ex.target.sets ? ' Ejercicio completo.' : ''}`);
   }
 
+  function removeDraft(d: Draft) {
+    let index = -1;
+    setDrafts(ds => { index = ds.findIndex(x => x.key === d.key); return ds.filter(x => x.key !== d.key); });
+    toast('Fila quitada', {
+      undo: () => setDrafts(ds => (ds.some(x => x.key === d.key) ? ds : [...ds.slice(0, Math.max(index, 0)), d, ...ds.slice(Math.max(index, 0))])),
+    });
+  }
+
   function unsave(s: SetLog) {
     const draft: Draft = { type: s.type, kg: s.kg, reps: s.reps, key: newId(), touched: true };
     const undo = store.deleteSet(s.id);
@@ -83,7 +91,7 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
             onKg={kg => store.updateSet(s.id, { kg })}
             onReps={reps => store.updateSet(s.id, { reps })}
             onCheck={() => unsave(s)}
-            onSwipeDelete={() => unsave(s)}
+            onDelete={() => unsave(s)}
           />
         ))}
         {drafts.map(d => (
@@ -99,6 +107,7 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
             onKg={kg => patchDraft(d.key, { kg })}
             onReps={reps => patchDraft(d.key, { reps })}
             onCheck={() => saveDraft(d)}
+            onDelete={() => removeDraft(d)}
           />
         ))}
       </ol>
