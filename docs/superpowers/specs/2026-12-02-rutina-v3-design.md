@@ -202,7 +202,7 @@ Modo Operate: lo primero es apuntar rápido entre series con una mano; la identi
 
 ## 9. Fases siguientes (no se implementan ahora)
 
-- **Fase 2: Supabase.** Tablas `profiles`, `sessions`, `set_logs` con RLS; pantalla de login; un `SupabaseRepository` que implementa la misma interfaz que el repositorio local; cola de cambios sin conexión que se sube al volver la red; subida inicial de lo guardado en el móvil.
+- **Fase 2: Supabase.** *Hecha.* Tablas `profiles`, `sessions`, `set_logs` con RLS, más `spaces` y `space_members` para que las dos cuentas compartan los datos (unirse con código). Login en Ajustes. En lugar de un `SupabaseRepository`, el repositorio local se mantiene como fuente inmediata y un motor de sincronización (`src/data/sync/`) sube las diferencias (cola persistente sin conexión, borrados como `deleted_at`) y baja lo cambiado por hora de servidor; gana la última escritura. Primera unión: si el móvil tiene entrenos que la nube no tiene, pregunta si juntarlos. Guía: `supabase/README.md`.
 - **Fase 3: Dashboard.** Evolución de peso por ejercicio y variante, volumen semanal por grupo muscular, récords personales, constancia. Lee de Supabase con consultas SQL (vistas).
 - Opcional: PWA instalable y con funcionamiento sin conexión.
 

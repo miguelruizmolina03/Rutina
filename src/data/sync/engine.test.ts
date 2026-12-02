@@ -1,0 +1,174 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Repository } from '../repository';
+import { addSession, addSet, baseData } from '../../domain/fixtures';
+import type { AppData } from '../../domain/types';
+import { createStore } from '../../state/store';
+import { createSyncEngine } from './engine';
+import { SYNC_KEY } from './syncState';
+import { createFakeServer, MemoryStorage } from './testing';
+
+const jalon = { dayId: 'lunes', exerciseId: 'jalon-pecho', variantId: 'jalon-pecho.ancho' };
+
+function memoryRepo(initial: AppData): Repository {
+  let data = initial;
+  return { load: () => ({ data, issue: null }), save: d => { data = d; return { ok: true }; }, subscribe: () => () => {} };
+}
+
+const stops: Array<() => void> = [];
+afterEach(() => { stops.splice(0).forEach(stop => stop()); });
+
+function phone(server: ReturnType<typeof createFakeServer>, initial: AppData = baseData(), storage = new MemoryStorage()) {
+  const store = createStore(memoryRepo(initial), () => new Date(2026, 11, 2, 18));
+  const remote = server.device();
+  const engine = createSyncEngine(store, remote, { storage, debounceMs: 60_000, pollMs: 60_000 });
+  stops.push(engine.start());
+  return { store, remote, engine, storage, data: () => store.getSnapshot().data, phase: () => engine.getStatus().phase };
+}
+
+async function until(fn: () => boolean) {
+  await vi.waitFor(() => { if (!fn()) throw new Error('aún no'); }, { timeout: 2000, interval: 5 });
+}
+
+function setup() {
+  const server = createFakeServer();
+  server.addUser('miguel@x.es', 'contraseña-larga');
+  server.addUser('dani@x.es', 'otra-contraseña');
+  return server;
+}
+
+async function signedInWithSpace(server: ReturnType<typeof setup>, initial?: AppData) {
+  const a = phone(server, initial);
+  await until(() => a.phase() === 'signed-out');
+  await a.engine.signIn('miguel@x.es', 'contraseña-larga');
+  expect(a.phase()).toBe('no-space');
+  await a.engine.createSpace();
+  expect(a.phase()).toBe('synced');
+  return a;
+}
+
+describe('sincronización', () => {
+  it('contraseña mal: sigue en la pantalla de entrar y lo explica', async () => {
+    const a = phone(setup());
+    await until(() => a.phase() === 'signed-out');
+    await a.engine.signIn('miguel@x.es', 'mala');
+    expect(a.engine.getStatus()).toMatchObject({ phase: 'signed-out', message: 'Email o contraseña incorrectos.', busy: false });
+  });
+
+  it('el primero sube lo suyo y el segundo lo recibe al unirse', async () => {
+    const server = setup();
+    const start = baseData();
+    const s = addSession(start, { id: 's-old', dayId: 'lunes', date: '2026-12-01', source: 'legacy' });
+    addSet(start, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', 40, null);
+    const a = await signedInWithSpace(server, start);
+    const spaceId = [...server.spaces.keys()][0]!;
+    expect(server.live(spaceId, 'profiles')).toHaveLength(2);
+    expect(server.live(spaceId, 'set_logs')).toHaveLength(1);
+
+    const b = phone(server);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!.toLowerCase());
+    expect(b.phase()).toBe('synced'); // este móvil no tenía entrenos: no pregunta
+    expect(b.data().profiles.map(p => p.id)).toEqual(a.data().profiles.map(p => p.id));
+    expect(b.data().sets.map(x => x.kg)).toEqual([40]);
+  });
+
+  it('lo que apunta uno le llega al otro, también los borrados', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    const b = phone(server);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!);
+
+    const p2 = b.data().profiles[1]!.id;
+    const set = b.store.logSet({ profileId: p2, ...jalon, type: 'working', kg: 35, reps: 12 });
+    expect(b.engine.getStatus().pending).toBe(2); // sesión + serie
+    await b.engine.syncNow();
+    expect(b.engine.getStatus().pending).toBe(0);
+
+    await a.engine.syncNow();
+    expect(a.data().sets).toEqual([set]);
+    expect(a.engine.getStatus().pending).toBe(0); // lo que baja no se vuelve a subir
+
+    a.store.updateSet(set.id, { kg: 37.5 });
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect(b.data().sets[0]!.kg).toBe(37.5);
+
+    b.store.deleteSet(set.id);
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+    expect(a.data().sets).toEqual([]);
+    expect(a.data().sessions).toEqual([]);
+  });
+
+  it('sin red guarda lo pendiente (también tras cerrar la app) y lo sube al volver', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    server.server.online = false;
+    a.store.logSet({ profileId: a.data().profiles[0]!.id, ...jalon, type: 'working', kg: 40, reps: 10 });
+    await a.engine.syncNow();
+    expect(a.engine.getStatus()).toMatchObject({ phase: 'offline', pending: 2 });
+    expect(JSON.parse(a.storage.getItem(SYNC_KEY)!).pending).toHaveLength(2);
+
+    // Se cierra la app y se vuelve a abrir con la misma sesión y el mismo almacenamiento.
+    stops.splice(0).forEach(stop => stop());
+    const reopened = createSyncEngine(a.store, a.remote, { storage: a.storage, debounceMs: 60_000, pollMs: 60_000 });
+    stops.push(reopened.start());
+    await until(() => reopened.getStatus().phase === 'offline');
+    expect(reopened.getStatus().pending).toBe(2);
+
+    server.server.online = true;
+    window.dispatchEvent(new Event('online'));
+    await until(() => reopened.getStatus().phase === 'synced');
+    expect(reopened.getStatus().pending).toBe(0);
+    expect(server.live([...server.spaces.keys()][0]!, 'set_logs')).toHaveLength(1);
+  });
+
+  it('si este móvil tiene entrenos que la nube no tiene, pregunta y puede juntarlos', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    a.store.logSet({ profileId: a.data().profiles[0]!.id, ...jalon, type: 'working', kg: 40, reps: 10 });
+    await a.engine.syncNow();
+
+    const own = baseData();
+    addSet(own, addSession(own, { id: 's-b', dayId: 'martes', date: '2026-11-28', profileId: own.profiles[1]!.id }), 'press-militar', 'press-militar.mancuernas', 'working', 20, 8);
+    const b = phone(server, own);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!);
+    expect(b.engine.getStatus()).toMatchObject({ phase: 'choice', choice: { local: { sessions: 1, sets: 1 }, cloud: { sessions: 1 } } });
+
+    await b.engine.resolveChoice(true);
+    expect(b.phase()).toBe('synced');
+    expect(b.data().sessions.find(s => s.id === 's-b')!.profileId).toBe(a.data().profiles[1]!.id);
+    await a.engine.syncNow();
+    expect(a.data().sets.map(x => x.kg).sort()).toEqual([20, 40]);
+  });
+
+  it('si la sesión caduca deja de sincronizar y pide entrar otra vez', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    a.remote.expire();
+    await until(() => a.phase() === 'signed-out');
+    expect(a.engine.getStatus().message).toBe('Se ha cerrado la sesión.');
+    a.store.logSet({ profileId: a.data().profiles[0]!.id, ...jalon, type: 'working', kg: 40, reps: 10 });
+    expect(a.engine.getStatus().pending).toBe(0);
+
+    // Al volver a entrar se junta lo apuntado mientras tanto.
+    await a.engine.signIn('miguel@x.es', 'contraseña-larga');
+    await until(() => a.phase() === 'choice' || a.phase() === 'synced');
+    if (a.phase() === 'choice') await a.engine.resolveChoice(true);
+    expect(server.live([...server.spaces.keys()][0]!, 'set_logs')).toHaveLength(1);
+  });
+
+  it('cerrar sesión deja los datos en el móvil', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    a.store.logSet({ profileId: a.data().profiles[0]!.id, ...jalon, type: 'working', kg: 40, reps: 10 });
+    await a.engine.signOut();
+    expect(a.engine.getStatus()).toMatchObject({ phase: 'signed-out', email: null, pending: 0 });
+    expect(a.data().sets).toHaveLength(1);
+  });
+});

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { browserStorage, createLocalRepository } from './data/localRepository';
 import { createStore, type Store } from './state/store';
 import { StoreContext, useData } from './state/useApp';
+import { SyncContext } from './state/useSync';
+import { readCloudConfig } from './data/sync/config';
+import { createSyncEngine, type SyncEngine } from './data/sync/engine';
+import { createLazyRemote } from './data/sync/lazyRemote';
 import { AppShell } from './ui/AppShell';
 import { useHashRoute } from './ui/useHashRoute';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
@@ -31,13 +35,22 @@ function Screens() {
   );
 }
 
-export function App({ store: injected }: { store?: Store }) {
+function createSync(store: Store): SyncEngine | null {
+  const config = readCloudConfig();
+  return config ? createSyncEngine(store, createLazyRemote(config), { storage: browserStorage() }) : null;
+}
+
+export function App({ store: injected, sync: injectedSync }: { store?: Store; sync?: SyncEngine | null }) {
   const [store] = useState<Store>(() => injected ?? createStore(createLocalRepository(browserStorage())));
+  const [sync] = useState<SyncEngine | null>(() => (injectedSync !== undefined ? injectedSync : createSync(store)));
   // Cambios hechos en otra pestaña del mismo navegador.
   useEffect(() => createLocalRepository(browserStorage()).subscribe(() => store.reload()), [store]);
+  useEffect(() => sync?.start(), [sync]);
   return (
     <StoreContext.Provider value={store}>
-      <Screens />
+      <SyncContext.Provider value={sync}>
+        <Screens />
+      </SyncContext.Provider>
     </StoreContext.Provider>
   );
 }

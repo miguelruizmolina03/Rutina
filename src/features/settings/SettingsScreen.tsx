@@ -6,6 +6,8 @@ import type { Profile, ProfileColor, Theme } from '../../domain/types';
 import { useActiveProfile, useData, useStore } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
+import { useSyncStatus } from '../../state/useSync';
+import { CloudSection } from './CloudSection';
 import './settings.css';
 
 const COLORS: Array<{ id: ProfileColor; label: string }> = [{ id: 'lime', label: 'Lima' }, { id: 'sky', label: 'Celeste' }];
@@ -55,6 +57,8 @@ function DataSection({ today }: { today: Date }) {
   const [pending, setPending] = useState<ImportResult | null>(null);
   const [wiping, setWiping] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+  const sync = useSyncStatus();
+  const inCloud = !!sync && !['starting', 'signed-out', 'no-space', 'choice'].includes(sync.phase);
 
   function doExport() {
     const blob = new Blob([exportJson(data)], { type: 'application/json' });
@@ -94,7 +98,9 @@ function DataSection({ today }: { today: Date }) {
     <section className="set-section" aria-labelledby="sec-data">
       <h2 id="sec-data" className="section-title">Datos</h2>
       <p className="set-note">
-        Tus datos están solo en este navegador. Exporta una copia de vez en cuando: si borras los datos del navegador o cambias de móvil, es la única forma de recuperarlos.
+        {inCloud
+          ? 'Tus datos se guardan en este navegador y en la nube. Puedes exportar una copia cuando quieras; importar una o borrar todo también cambia lo que hay en la nube para los dos.'
+          : 'Tus datos están solo en este navegador. Exporta una copia de vez en cuando: si borras los datos del navegador o cambias de móvil, es la única forma de recuperarlos.'}
       </p>
       <div className="set-actions-row">
         <button type="button" className="btn" onClick={doExport}><Icon name="download-simple" />Exportar copia</button>
@@ -162,6 +168,8 @@ export function SettingsScreen({ today = new Date() }: { today?: Date }) {
           ))}
         </fieldset>
       </section>
+
+      <CloudSection />
 
       <DataSection today={today} />
 

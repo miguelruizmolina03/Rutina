@@ -34,3 +34,40 @@
 .import-preview { display: grid; gap: 8px; padding: 14px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--accent-line); }
 .wipe { display: grid; gap: 8px; padding: 14px; border-radius: var(--r-card); border: 1px solid var(--danger-ink); }
 .wipe-btn { justify-self: start; margin-left: -12px; border: 0; }
+
+/* Cuenta y sincronización */
+.cloud-form, .cloud-join, .cloud-code { display: grid; gap: 8px; max-width: 420px; }
+.cloud-form .set-note { margin-bottom: 4px; }
+.cloud-form .set-actions-row { margin-top: 4px; }
+.cloud-join-row { display: flex; gap: 8px; align-items: center; }
+.cloud-join-row .text-input { flex: 1; min-width: 0; }
+.cloud-code-input { font-family: var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
+.cloud-code-value {
+  flex: 1; min-width: 0; display: flex; align-items: center; min-height: var(--tap); padding: 0 14px;
+  border-radius: var(--r-inner); background: var(--surface-2); border: 1px solid var(--stroke);
+  font-family: var(--f-mono); font-size: var(--t-md); letter-spacing: .12em; font-variant-numeric: tabular-nums;
+  user-select: all; overflow-wrap: anywhere;
+}
+.cloud-email { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+.cloud-status {
+  display: flex; align-items: center; gap: 10px; justify-self: start; max-width: 100%;
+  min-height: var(--tap); padding: 8px 16px; border-radius: var(--r-pill);
+  background: var(--surface); border: 1px solid var(--stroke);
+  font-size: var(--t-sm); font-weight: 500; text-wrap: pretty;
+}
+.cloud-status .ico { flex: none; font-size: 18px; color: var(--muted); }
+.cloud-synced .ico { color: var(--accent-ink); }
+.cloud-synced { border-color: var(--accent-line); }
+.cloud-error { color: var(--danger-ink); border-color: var(--danger-ink); }
+.cloud-error .ico { color: var(--danger-ink); }
+.cloud-more { display: grid; gap: 10px; }
+.cloud-more > summary {
+  cursor: pointer; justify-self: start; min-height: var(--tap); display: flex; align-items: center;
+  font-size: var(--t-sm); font-weight: 700; color: var(--muted);
+}
+.cloud-more[open] > summary { color: var(--text); }
+.cloud-signout { justify-self: start; margin-left: -12px; border: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-syncing .ico, .cloud-starting .ico { animation: cloud-spin 1s linear infinite; }
+}
+@keyframes cloud-spin { to { transform: rotate(360deg); } }
