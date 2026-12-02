@@ -1,0 +1,95 @@
+/* Modelo de datos de la v3. Es el mismo que tendrá la BBDD en la fase 2 (profiles, sessions, set_logs). */
+
+export type FigureKey =
+  | 'jalon' | 'remo' | 'inclinado' | 'pressab' | 'prensa' | 'extension' | 'curl' | 'martillo'
+  | 'frances' | 'polea' | 'militar' | 'laterales' | 'incl2' | 'pred' | 'tras' | 'press'
+  | 'aperturas' | 'remoalto' | 'dominadas' | 'rumano' | 'femoral' | 'gemelos';
+
+/** Calentamiento o efectiva. Las de calentamiento no cuentan para completar ni para el volumen. */
+export type SetType = 'warmup' | 'working';
+
+export type Plate = 'r' | 'b' | 'y';
+
+export interface Variant {
+  id: string;
+  name: string;
+  fig: FigureKey;
+}
+
+export interface Target {
+  sets: number;
+  repsMin: number;
+  repsMax: number;
+  restSec: number;
+}
+
+export interface Exercise {
+  id: string;
+  name: string;
+  tip: string;
+  muscles: string[];
+  target: Target;
+  /** La primera es la de por defecto. Siempre al menos una. */
+  variants: Variant[];
+  isNew?: boolean;
+}
+
+export interface DayPlan {
+  id: string;
+  name: string;
+  plate: Plate;
+  focus: string;
+  /** Día de la semana sugerido: 1 = lunes … 7 = domingo. */
+  weekday: number;
+  exercises: Exercise[];
+}
+
+export type ProfileColor = 'lime' | 'sky';
+
+export interface Profile {
+  id: string;
+  name: string;
+  color: ProfileColor;
+}
+
+export interface Session {
+  id: string;
+  profileId: string;
+  dayId: string;
+  /** Fecha local YYYY-MM-DD. */
+  date: string;
+  startedAt: string;
+  finishedAt: string | null;
+  source: 'app' | 'legacy';
+}
+
+export interface SetLog {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  variantId: string;
+  order: number;
+  type: SetType;
+  kg: number | null;
+  reps: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type Theme = 'auto' | 'light' | 'dark';
+
+export interface AppData {
+  schemaVersion: 3;
+  profiles: Profile[];
+  activeProfileId: string;
+  theme: Theme;
+  sessions: Session[];
+  sets: SetLog[];
+}
+
+/** Fila de la tabla de series antes de guardarla. */
+export interface SetDraft {
+  type: SetType;
+  kg: number | null;
+  reps: number | null;
+}
