@@ -171,4 +171,35 @@ describe('sincronización', () => {
     expect(a.engine.getStatus()).toMatchObject({ phase: 'signed-out', email: null, pending: 0 });
     expect(a.data().sets).toHaveLength(1);
   });
+
+  it('editar una sesión antigua desde el historial y borrar series llega al otro móvil', async () => {
+    const server = setup();
+    const start = baseData();
+    const old = addSession(start, { id: 's-hist', dayId: 'lunes', date: '2026-11-24' });
+    const first = addSet(start, old, 'prensa', 'prensa.45', 'working', 100, 10);
+    const second = addSet(start, old, 'prensa', 'prensa.45', 'working', 100, 10);
+    const a = await signedInWithSpace(server, start);
+    const b = phone(server);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!);
+    await until(() => b.data().sets.length === 2);
+
+    // Lo que hacen «Editar series» y «+ Serie» en el detalle del historial, y deslizar para borrar.
+    a.store.updateSet(first.id, { kg: 105, type: 'warmup' });
+    a.store.addSet(old.id, 'prensa', 'prensa.45', { type: 'working', kg: 110, reps: 8 });
+    a.store.deleteSet(second.id);
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+
+    const sets = b.data().sets.filter(x => x.sessionId === old.id).sort((x, y) => x.order - y.order);
+    expect(sets.map(x => [x.type, x.kg, x.reps])).toEqual([['warmup', 105, 10], ['working', 110, 8]]);
+
+    // Borrar la última serie borra la sesión vacía, también en el otro móvil.
+    for (const x of a.data().sets.filter(y => y.sessionId === old.id)) a.store.deleteSet(x.id);
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect(b.data().sessions.some(s => s.id === old.id)).toBe(false);
+  });
 });
+
