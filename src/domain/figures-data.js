@@ -357,17 +357,32 @@ const variants = {
   }),
 
   /* ---- Prensa ---- */
-  // Horizontal: sentado recto, la plataforma se aleja en horizontal.
-  'prensa-horizontal': afig({
-    head: [[26, 30]],
+  // Haka: de pie contra el respaldo inclinado, hombros bajo las almohadillas; el respaldo baja por los raíles.
+  'prensa-haka': afig({
+    head: [[36, 13], [29, 30]],
     front: [
-      [[34, 62, 28, 40]],
-      [[29, 43, 36, 56, 40, 64]],
-      [[34, 62, 50, 46, 64, 60], [34, 62, 58, 56, 82, 60]]
+      [[50, 46, 40, 22], [43, 62, 33, 39]],
+      [[41, 25, 48, 31, 47, 22], [34, 42, 41, 48, 40, 39]],
+      [[50, 46, 58, 63, 64, 80], [43, 62, 70, 58, 64, 80]]
     ],
-    back: [[[34, 62, 52, 50, 66, 64], [34, 62, 58, 60, 82, 64]]],
-    eq: floor + BAR(18, 28, 24, 66) + R(20, 64, 26, 6) + L(30, 70, 30, 84) + L(100, 40, 112, 40) + L(106, 40, 106, 84),
-    move: aL([68, 44, 68, 76], [86, 44, 86, 76], true) + aL([68, 60, 106, 60], [86, 60, 106, 60])
+    back: [[[50, 46, 60, 63, 68, 80], [43, 62, 72, 60, 68, 80]]],
+    eq: floor + L(14, 10, 52, 84) + L(22, 6, 60, 80) + BAR(56, 82, 82, 76),
+    move: aL([34, 18, 52, 52], [27, 35, 45, 68], true),
+    over: aR('pl', [36, 20], [29, 37], 10, 6)
+  }),
+  // Trayectoria rotatoria (tipo Technogym Pure Strength): recostado; la plataforma va en un brazo
+  // que gira sobre un eje, así que el pie describe un arco.
+  'prensa-rotatoria': afig({
+    head: [[16, 44]],
+    front: [
+      [[40, 64, 24, 51]],
+      [[24, 51, 36, 58, 44, 66]],
+      [[40, 64, 52, 40, 70, 36], [40, 64, 66, 44, 90, 28]]
+    ],
+    back: [[[40, 64, 54, 42, 72, 40], [40, 64, 67, 47, 91, 32]]],
+    eq: floor + BAR(10, 40, 44, 70) + L(30, 62, 30, 84) + L(96, 74, 96, 84) + L(86, 84, 106, 84) + PL(96, 74, 4),
+    move: aL([96, 74, 72, 36], [96, 74, 92, 30], true) + aL([63, 44, 79, 28], [83, 36, 100, 23], true),
+    over: aC('pl', [104, 62], [104, 62], 7)
   }),
 
   /* ---- Extensión de cuádriceps ---- */

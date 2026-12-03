@@ -20,7 +20,7 @@ export const DAYS: DayPlan[] = [
       { id: 'press-maquina-abierto', name: 'Press en máquina abierto', tip: 'Agarre ancho, codos a unos 60° del torso.', muscles: ['Pecho'], target: t(3, 10, 12, 90),
         variants: v('press-maquina-abierto', 'pressab', [['maquina', 'Máquina']]) },
       { id: 'prensa', name: 'Prensa de piernas', tip: 'No bloquees las rodillas arriba.', muscles: ['Cuádriceps', 'Glúteo'], target: t(4, 10, 12, 120),
-        variants: v('prensa', 'prensa', [['45', 'Prensa 45°'], ['horizontal', 'Prensa horizontal', 'prensa-horizontal']]) },
+        variants: v('prensa', 'prensa', [['45', 'Prensa 45°'], ['haka', 'Haka', 'prensa-haka'], ['rotatoria', 'Trayectoria rotatoria', 'prensa-rotatoria']]) },
       { id: 'extension-cuadriceps', name: 'Extensión de cuádriceps', tip: 'Aguanta 1 segundo arriba.', muscles: ['Cuádriceps'], target: t(3, 12, 15, 60),
         variants: v('extension-cuadriceps', 'extension', [['bilateral', 'Bilateral'], ['unilateral', 'Unilateral', 'extension-uni']]) },
     ],
