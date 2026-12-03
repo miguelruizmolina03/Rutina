@@ -154,17 +154,45 @@ describe('SettingsScreen', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('marcos: ninguno libre; se ven todos con candado y cómo conseguirlos, por dificultad', async () => {
+  it('marcos: ninguno libre al empezar; se ven todos con candado y cómo conseguirlos, por dificultad', async () => {
     setup();
     await userEvent.click(screen.getAllByRole('button', { name: /Marco: ninguno/ })[0]!);
     const frames = screen.getByRole('region', { name: 'Marcos' });
     const items = within(frames).getAllByRole('listitem');
     expect(items).toHaveLength(15);
     expect(items.every(li => /bloqueado/.test(li.getAttribute('aria-label') ?? ''))).toBe(true);
-    expect(within(frames).queryAllByRole('radio')).toHaveLength(0);
-    expect(within(frames).getByRole('listitem', { name: 'Marco Aro, bloqueado. Completa tu primer entreno.' })).toBeInTheDocument();
+    const radios = within(frames).getAllByRole('radio');
+    expect(radios).toHaveLength(1);
+    expect(radios[0]).toHaveAccessibleName('Sin marco');
+    expect(within(frames).getByRole('listitem', { name: 'Marco Aro, bloqueado. Completa tu primer entreno (llevas 0 de 1).' })).toBeInTheDocument();
     expect(within(frames).getByRole('listitem', { name: 'Marco Corona, bloqueado. Invita a 10 amigos.' })).toBeInTheDocument();
     expect(within(frames).getByRole('listitem', { name: /Marco Diamante, bloqueado. Exclusivo de Forge Pro/ })).toBeInTheDocument();
     for (const t of ['Fáciles', 'Medios', 'Difíciles', 'Forge Pro']) expect(within(frames).getByRole('heading', { name: t })).toBeInTheDocument();
+  });
+
+  it('los logros de entreno desbloquean marcos y colores de verdad; amigos y Forge Pro siguen cerrados', async () => {
+    const data = baseData();
+    // 30 días entrenando con 2 series cada uno: primer entreno, 10 series, 3 días y 25 entrenos, y oro rosa (30 días).
+    for (let i = 0; i < 30; i++) {
+      const s = addSession(data, { dayId: 'lunes', date: `2026-10-${String(i + 1).padStart(2, '0')}` });
+      addSet(data, s, 'e', 'v', 'working', 40, 8);
+      addSet(data, s, 'e', 'v', 'working', 40, 8);
+    }
+    const store = setup(data);
+    await userEvent.click(screen.getAllByRole('button', { name: /Marco: ninguno/ })[0]!);
+    const frames = screen.getByRole('region', { name: 'Marcos' });
+    await userEvent.click(within(frames).getByRole('radio', { name: /Aro/ }));
+    expect(store.getSnapshot().data.profiles[0]!.frame).toBe('ring');
+    expect(within(frames).getByRole('radio', { name: /Escudo/ })).toBeInTheDocument();
+    expect(within(frames).getByRole('listitem', { name: /Marco Laurel, bloqueado. Completa 100 entrenos \(llevas 30 de 100\)/ })).toBeInTheDocument();
+    expect(within(frames).getByRole('listitem', { name: /Marco Neón, bloqueado. Invita a 1 amigo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Marco: Aro/ })).toBeInTheDocument();
+    await userEvent.click(within(frames).getByRole('radio', { name: /Sin marco/ }));
+    expect(store.getSnapshot().data.profiles[0]!.frame).toBeUndefined();
+
+    await userEvent.click(screen.getAllByRole('button', { name: /Color: Lima/ })[0]!);
+    await userEvent.click(screen.getByRole('radio', { name: /Oro rosa/ }));
+    expect(store.getSnapshot().data.profiles[0]!.color).toBe('rose-gold');
+    expect(screen.getByRole('listitem', { name: /Oro, bloqueado/ })).toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import { Icon } from '../../ui/Icon';
 import { fmtDateDay, fmtDateShort, fmtDuration, fmtVolume } from '../../ui/format';
 import { toHash, type Route } from '../../ui/useHashRoute';
 import { ExerciseHistory } from './ExerciseHistory';
+import { ReactionChips } from './Reactions';
 import { SessionDetail } from './SessionDetail';
 import './history.css';
 import { PersonName } from '../../ui/Avatar';
@@ -69,6 +70,7 @@ export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'histori
                         <span>{sum.workingSets} series</span>
                         {sum.volume > 0 && <span>{fmtVolume(sum.volume)} kg</span>}
                         {s.source === 'app' && s.finishedAt && <span>{fmtDuration(s.startedAt, s.finishedAt)}</span>}
+                        <ReactionChips sessionId={s.id} />
                       </span>
                       <Icon name="caret-right" className="hist-caret" />
                     </a>

@@ -12,6 +12,7 @@ export function baseData(): AppData {
     theme: 'auto',
     sessions: [],
     sets: [],
+    reactions: [],
   };
 }
 

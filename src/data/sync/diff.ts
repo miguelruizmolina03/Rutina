@@ -1,7 +1,7 @@
 /* Qué hay que subir: diferencia fila a fila entre dos estados de la app.
    El store es inmutable, así que lo que no cambia conserva la misma referencia y se salta sin comparar. */
 import type { AppData } from '../../domain/types';
-import { profileRow, sessionRow, setRow, type Change, type Table } from './rows';
+import { profileRow, reactionRow, sessionRow, setRow, type Change, type Table } from './rows';
 
 interface WithId { id: string }
 
@@ -27,5 +27,6 @@ export function diffData(prev: AppData, next: AppData, deletedAt: string): Chang
   if (prev.profiles !== next.profiles) diffList(prev.profiles, next.profiles, profileRow, add('profiles'), deletedAt, true);
   if (prev.sessions !== next.sessions) diffList(prev.sessions, next.sessions, sessionRow, add('sessions'), deletedAt);
   if (prev.sets !== next.sets) diffList(prev.sets, next.sets, setRow, add('set_logs'), deletedAt);
+  if (prev.reactions !== next.reactions) diffList(prev.reactions ?? [], next.reactions ?? [], reactionRow, add('reactions'), deletedAt);
   return out;
 }

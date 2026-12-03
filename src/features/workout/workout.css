@@ -239,3 +239,26 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 .day-skipped > span { flex: 1; min-width: 16ch; }
 .day-skipped-undo { min-height: 36px; padding: 0 12px; border: 0; }
 .day-note > .ico { vertical-align: -2px; margin-right: 6px; }
+
+/* Sugerencia de progresión (doble progresión) y aviso de récord. */
+.hint {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start;
+  padding: 10px 12px; border-radius: var(--r-inner);
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.hint-hold { background: var(--surface-2); border-color: var(--stroke); }
+.hint-ico { font-size: 20px; color: var(--accent-ink); margin-top: 1px; }
+.hint-hold .hint-ico { color: var(--muted); }
+.hint-text { font-size: var(--t-sm); color: var(--muted); }
+.hint-text strong { color: var(--text); }
+.hint-btn { grid-column: 2; justify-self: start; min-height: 36px; padding-inline: 12px; font-family: var(--f-mono); font-size: var(--t-sm); }
+.pr-banner {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-inner);
+  background: linear-gradient(135deg, #FFF1B8, #F2CF6B 55%, #E2B13C); color: #3A2A00;
+  font-weight: 800; font-size: var(--t-sm);
+}
+.pr-banner .ico { font-size: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pr-banner { animation: pr-in 500ms var(--ease-out); }
+}
+@keyframes pr-in { from { opacity: 0; transform: scale(.94); } 60% { transform: scale(1.03); } }

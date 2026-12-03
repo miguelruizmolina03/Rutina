@@ -1,6 +1,7 @@
 /* Marcos de perfil: la foto (o inicial) en el centro y el marco alrededor, en CSS o SVG.
    Todo es dibujo fijo del código; no recibe datos del usuario salvo el avatar. */
 import type { ReactNode } from 'react';
+import { personClass } from '../domain/colors';
 import type { Profile } from '../domain/types';
 import { Avatar } from './Avatar';
 import './Frame.css';
@@ -131,7 +132,7 @@ function Art({ id }: { id: string }) {
 /** La foto de la persona con un marco alrededor. `id` vacío: sin marco. */
 export function Frame({ id, profile, children }: { id: string; profile: Pick<Profile, 'name' | 'color' | 'photo'>; children?: ReactNode }) {
   return (
-    <span className={`frame frame-${id || 'none'} person-${profile.color}`} aria-hidden="true">
+    <span className={`frame frame-${id || 'none'} ${personClass(profile.color)}`} aria-hidden="true">
       <Avatar profile={profile} className="frame-avatar" />
       <Art id={id} />
       {children}

@@ -1,12 +1,12 @@
 /* Cómo entra en la app lo que baja de la nube. Gana la última escritura, salvo lo que este móvil
    tiene pendiente de subir: eso se respeta porque al subirse pasará a ser lo último. */
-import type { AppData, Profile, Session, SetLog } from '../../domain/types';
+import type { AppData, Profile, Reaction, Session, SetLog } from '../../domain/types';
 import { ownProfile } from './own';
 import {
-  sessionRow, setRow, toProfile, toSession, toSet, type RemoteBatch, type Table,
+  sessionRow, setRow, toProfile, toReaction, toSession, toSet, type RemoteBatch, type Table,
 } from './rows';
 
-interface Live { profiles: Profile[]; sessions: Session[]; sets: SetLog[] }
+interface Live { profiles: Profile[]; sessions: Session[]; sets: SetLog[]; reactions: Reaction[] }
 
 /** Igualdad de registros planos, sin depender del orden de las claves. */
 const flat = (o: object) => JSON.stringify(o, Object.keys(o).sort());
@@ -41,9 +41,11 @@ function dropOrphans(data: AppData): AppData {
   const sessions = data.sessions.every(s => profileIds.has(s.profileId)) ? data.sessions : data.sessions.filter(s => profileIds.has(s.profileId));
   const sessionIds = new Set(sessions.map(s => s.id));
   const sets = data.sets.every(x => sessionIds.has(x.sessionId)) ? data.sets : data.sets.filter(x => sessionIds.has(x.sessionId));
+  const okReaction = (r: Reaction) => sessionIds.has(r.sessionId) && profileIds.has(r.profileId);
+  const reactions = data.reactions.every(okReaction) ? data.reactions : data.reactions.filter(okReaction);
   const activeProfileId = profileIds.has(data.activeProfileId) ? data.activeProfileId : data.profiles[0]!.id;
-  if (sessions === data.sessions && sets === data.sets && activeProfileId === data.activeProfileId) return data;
-  return { ...data, sessions, sets, activeProfileId };
+  if (sessions === data.sessions && sets === data.sets && reactions === data.reactions && activeProfileId === data.activeProfileId) return data;
+  return { ...data, sessions, sets, reactions, activeProfileId };
 }
 
 /** Aplica filas del servidor. Devuelve el mismo objeto si no cambia nada. */
@@ -58,8 +60,9 @@ export function applyRemote(data: AppData, batch: RemoteBatch, pending: Readonly
   }
   const sessions = mergeList(data.sessions, batch.sessions, 'sessions', toSession, pending);
   const sets = mergeList(data.sets, batch.set_logs, 'set_logs', toSet, pending);
-  if (profiles === data.profiles && sessions === data.sessions && sets === data.sets) return data;
-  return dropOrphans({ ...data, profiles, sessions, sets });
+  const reactions = mergeList(data.reactions, batch.reactions, 'reactions', toReaction, pending);
+  if (profiles === data.profiles && sessions === data.sessions && sets === data.sets && reactions === data.reactions) return data;
+  return dropOrphans({ ...data, profiles, sessions, sets, reactions });
 }
 
 /** Lo que hay vivo en la nube, en el formato de la app. */
@@ -73,6 +76,7 @@ export function liveData(batch: RemoteBatch): Live {
     profiles: live(batch.profiles).sort((a, b) => a.position - b.position).map(toProfile),
     sessions: live(batch.sessions).map(toSession),
     sets: live(batch.set_logs).map(toSet),
+    reactions: live(batch.reactions).map(toReaction),
   };
 }
 
@@ -101,7 +105,7 @@ export function localOnly(local: AppData, cloud: Live, me: string): { sessions: 
 export function joinWithCloud(local: AppData, cloud: Live, keepLocal: boolean, me: string, email: string | null): AppData {
   const profiles = cloud.profiles.some(p => p.id === me) ? [...cloud.profiles] : [...cloud.profiles, ownProfile(me, email, cloud.profiles)];
   const base: AppData = { ...local, profiles, activeProfileId: me };
-  if (!keepLocal) return dropOrphans({ ...base, sessions: cloud.sessions, sets: cloud.sets });
+  if (!keepLocal) return dropOrphans({ ...base, sessions: cloud.sessions, sets: cloud.sets, reactions: cloud.reactions });
   const who = fromHere(local, me);
   const cloudOwner = new Map(cloud.sessions.map(s => [s.id, s.profileId]));
   const mine = local.sessions
@@ -112,6 +116,8 @@ export function joinWithCloud(local: AppData, cloud: Live, keepLocal: boolean, m
     ...base,
     sessions: unionById(cloud.sessions, mine),
     sets: unionById(cloud.sets, local.sets.filter(x => ids.has(x.sessionId))),
+    // Las reacciones solo existen en la nube (entre cuentas): no hay nada de este móvil que conservar.
+    reactions: cloud.reactions,
   });
 }
 

@@ -64,7 +64,7 @@ describe('color y foto de la persona', () => {
 
   it('un color o una foto desconocidos no invalidan los datos: lima y sin foto', () => {
     for (const bad of [
-      { color: 'gold' },
+      { color: 'plaid' },
       { photo: 'data:image/svg+xml;base64,PHN2Zz4=' },
       { photo: 'javascript:alert(1)' },
       { photo: `data:image/jpeg;base64,${'A'.repeat(160_000)}` },

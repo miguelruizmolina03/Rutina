@@ -95,3 +95,13 @@
 .set-type:disabled { cursor: default; transform: none; }
 .set-check.is-static { border-color: transparent; background: transparent; }
 .set-check.is-static.is-on { background: var(--accent); color: var(--on-accent); }
+
+/* Récord personal en una serie guardada. */
+.set-pr {
+  grid-column: 2 / -1; justify-self: start; margin-top: -2px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  background: linear-gradient(135deg, #F7D774, #E2B13C); color: #3A2A00;
+  font-size: var(--t-xs); font-weight: 800;
+}
+.set-pr .ico { font-size: 12px; }

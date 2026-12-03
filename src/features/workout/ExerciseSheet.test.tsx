@@ -121,4 +121,48 @@ describe('ExerciseSheet', () => {
     expect(fig()).toBe(html('jalon-neutro'));
     expect(chosenVariant(P1, 'jalon-pecho', '2026-12-02')).toBe('jalon-pecho.neutro');
   });
+
+  it('temporizador de descanso: solo si está encendido, al guardar una serie efectiva', async () => {
+    const off = setup('jalon-pecho');
+    await userEvent.click(within(rows()[0]!).getByRole('button', { name: /Guardar serie 1/ }));
+    expect(screen.queryByRole('region', { name: 'Temporizador de descanso' })).toBeNull();
+    expect(off.getSnapshot().data.sets).toHaveLength(1);
+  });
+
+  it('con el temporizador encendido arranca con el descanso del ejercicio y se puede saltar', async () => {
+    const d = baseData();
+    d.restTimer = true;
+    setup('jalon-pecho', d);
+    await userEvent.click(within(rows()[0]!).getByRole('button', { name: /Guardar serie 1/ }));
+    const timer = screen.getByRole('region', { name: 'Temporizador de descanso' });
+    expect(within(timer).getByRole('timer')).toHaveTextContent('1:30');
+    await userEvent.click(within(timer).getByRole('button', { name: 'Añadir 15 segundos' }));
+    expect(within(timer).getByRole('timer')).toHaveTextContent('1:45');
+    await userEvent.click(within(timer).getByRole('button', { name: 'Saltar descanso' }));
+    expect(screen.queryByRole('region', { name: 'Temporizador de descanso' })).toBeNull();
+  });
+
+  it('sugiere subir peso si la última vez hizo el máximo en todas, y lo pone con un toque', async () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-11-30' });
+    for (let i = 0; i < 4; i++) addSet(d, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', 40, 12);
+    setup('jalon-pecho', d);
+    expect(screen.getByText(/toca subir a 42,5 kg/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Usar 42,5 × 10' }));
+    expect(values('Kg')).toEqual(['42,5', '42,5', '42,5', '42,5']);
+    expect(values('Reps')).toEqual(['10', '10', '10', '10']);
+    expect(screen.queryByRole('button', { name: /Usar/ })).toBeNull();
+  });
+
+  it('al batir un récord lo celebra y la serie lleva su trofeo', async () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'lunes', date: '2026-11-30' });
+    addSet(d, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', 40, 10);
+    setup('jalon-pecho', d);
+    await userEvent.click(screen.getByRole('button', { name: /Usar 40 × 11/ }));
+    await userEvent.click(within(rows()[0]!).getByRole('button', { name: /Guardar serie 1/ }));
+    expect(screen.getByText(/¡Récord de 1RM estimado! 40 × 11/, { selector: '.pr-banner' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Récord de 1RM estimado/);
+    expect(within(rows()[0]!).getByText('Récord 1RM')).toBeInTheDocument();
+  });
 });

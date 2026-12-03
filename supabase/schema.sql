@@ -69,12 +69,32 @@ create table if not exists public.set_logs (
   primary key (space_id, id)
 );
 
+-- Reacciones a los entrenos de los demás (💪🔥👏🏆😮). id = «sesión~persona~tipo»: una de cada tipo por persona.
+create table if not exists public.reactions (
+  space_id uuid not null references public.spaces (id) on delete cascade,
+  id text not null check (char_length(id) between 1 and 160),
+  session_id text not null check (char_length(session_id) between 1 and 64),
+  profile_id text not null check (char_length(profile_id) between 1 and 64),
+  kind text not null check (kind in ('strong', 'fire', 'clap', 'trophy', 'wow')),
+  created_at timestamptz not null,
+  server_updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  primary key (space_id, id)
+);
+
 -- Colores y foto de perfil (añadidos después: también se aplican a tablas ya creadas).
 -- La foto es la imagen ya recortada a 256 px que genera la app, en base64.
 alter table public.profiles add column if not exists photo text;
 alter table public.profiles drop constraint if exists profiles_color_check;
 alter table public.profiles add constraint profiles_color_check check (color in (
-  'lime', 'mint', 'teal', 'sky', 'blue', 'violet', 'pink', 'coral', 'orange', 'yellow', 'sand', 'stone'
+  'lime', 'mint', 'teal', 'sky', 'blue', 'violet', 'pink', 'coral', 'orange', 'yellow', 'sand', 'stone',
+  'copper', 'silver', 'gold', 'platinum', 'rose-gold', 'ocean', 'aurora', 'emerald', 'holo', 'obsidian', 'sunset', 'galaxy'
+));
+-- Marco alrededor de la foto (se desbloquean con logros, que calcula la app).
+alter table public.profiles add column if not exists frame text;
+alter table public.profiles drop constraint if exists profiles_frame_check;
+alter table public.profiles add constraint profiles_frame_check check (frame is null or frame in (
+  'ring', 'dotted', 'double', 'hex', 'gear', 'neon', 'shield', 'pixel', 'laurel', 'flames', 'crown', 'aurora', 'diamond', 'galaxy', 'holo'
 ));
 alter table public.profiles drop constraint if exists profiles_photo_check;
 alter table public.profiles add constraint profiles_photo_check check (
@@ -85,6 +105,7 @@ alter table public.profiles add constraint profiles_photo_check check (
 create index if not exists profiles_sync_idx on public.profiles (space_id, server_updated_at);
 create index if not exists sessions_sync_idx on public.sessions (space_id, server_updated_at);
 create index if not exists set_logs_sync_idx on public.set_logs (space_id, server_updated_at);
+create index if not exists reactions_sync_idx on public.reactions (space_id, server_updated_at);
 -- Para las consultas del dashboard (fase 3).
 create index if not exists sessions_profile_idx on public.sessions (space_id, profile_id, date);
 create index if not exists set_logs_session_idx on public.set_logs (space_id, session_id);
@@ -106,6 +127,9 @@ create trigger sessions_touch before insert or update on public.sessions
 drop trigger if exists set_logs_touch on public.set_logs;
 create trigger set_logs_touch before insert or update on public.set_logs
   for each row execute function public.touch_server_updated_at();
+drop trigger if exists reactions_touch on public.reactions;
+create trigger reactions_touch before insert or update on public.reactions
+  for each row execute function public.touch_server_updated_at();
 
 -- ---------------------------------------------------------------- Permisos
 
@@ -120,14 +144,15 @@ alter table public.space_members enable row level security;
 alter table public.profiles enable row level security;
 alter table public.sessions enable row level security;
 alter table public.set_logs enable row level security;
+alter table public.reactions enable row level security;
 
 -- Sin acceso para visitantes sin cuenta. Las cuentas solo pueden leer, crear y modificar (no borrar):
 -- espacios y miembros se crean únicamente con las funciones de abajo.
-revoke all on public.spaces, public.space_members, public.profiles, public.sessions, public.set_logs from anon;
+revoke all on public.spaces, public.space_members, public.profiles, public.sessions, public.set_logs, public.reactions from anon;
 revoke all on public.spaces, public.space_members from authenticated;
 grant select on public.spaces, public.space_members to authenticated;
-revoke all on public.profiles, public.sessions, public.set_logs from authenticated;
-grant select, insert, update on public.profiles, public.sessions, public.set_logs to authenticated;
+revoke all on public.profiles, public.sessions, public.set_logs, public.reactions from authenticated;
+grant select, insert, update on public.profiles, public.sessions, public.set_logs, public.reactions to authenticated;
 
 drop policy if exists "miembros leen su espacio" on public.spaces;
 create policy "miembros leen su espacio" on public.spaces
@@ -151,7 +176,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles', 'sessions', 'set_logs'] loop
+  foreach t in array array['profiles', 'sessions', 'set_logs', 'reactions'] loop
     execute format('drop policy if exists "miembros leen" on public.%I', t);
     execute format('create policy "miembros leen" on public.%I for select to authenticated using (public.is_space_member(space_id))', t);
     execute format('drop policy if exists "miembros crean" on public.%I', t);
@@ -178,6 +203,13 @@ create policy "cada uno crea lo suyo" on public.set_logs for insert to authentic
 create policy "cada uno modifica lo suyo" on public.set_logs for update to authenticated
   using (public.is_space_member(space_id) and public.owns_session(space_id, session_id))
   with check (public.is_space_member(space_id) and public.owns_session(space_id, session_id));
+
+-- Las reacciones: cada uno pone y quita las suyas (en entrenos de cualquiera del espacio).
+create policy "cada uno crea lo suyo" on public.reactions for insert to authenticated
+  with check (public.is_space_member(space_id) and profile_id = auth.uid()::text);
+create policy "cada uno modifica lo suyo" on public.reactions for update to authenticated
+  using (public.is_space_member(space_id) and profile_id = auth.uid()::text)
+  with check (public.is_space_member(space_id) and profile_id = auth.uid()::text);
 
 -- ---------------------------------------------------------------- Funciones que llama la app
 
@@ -256,6 +288,9 @@ update public.set_logs x set deleted_at = now()
 update public.sessions s set deleted_at = now()
  where s.deleted_at is null and not exists (
    select 1 from public.space_members m where m.space_id = s.space_id and m.user_id::text = s.profile_id);
+update public.reactions r set deleted_at = now()
+ where r.deleted_at is null and not exists (
+   select 1 from public.space_members m where m.space_id = r.space_id and m.user_id::text = r.profile_id);
 update public.profiles p set deleted_at = now()
  where p.deleted_at is null and not exists (
    select 1 from public.space_members m where m.space_id = p.space_id and m.user_id::text = p.id);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Profile } from '../../domain/types';
+import { personClass } from '../../domain/colors';
 import { clampCrop, layout, MAX_ZOOM, pan, renderPhoto, type Crop, type Loaded } from './photo';
 
 const STAGE = 248;
@@ -83,7 +84,7 @@ export function PhotoEditor({ profile, loaded, onAccept, onCancel }: Props) {
   }
 
   return (
-    <dialog ref={ref} className={`photo-dlg person-${profile.color}`} aria-labelledby="photo-title" onClick={e => { if (e.target === e.currentTarget) onCancel(); }}>
+    <dialog ref={ref} className={`photo-dlg ${personClass(profile.color)}`} aria-labelledby="photo-title" onClick={e => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="photo-in">
         <h2 id="photo-title" className="photo-title">Vista previa</h2>
         <p className="set-note">Arrastra para encuadrar y acerca con el deslizador.</p>
@@ -114,8 +115,8 @@ export function PhotoEditor({ profile, loaded, onAccept, onCancel }: Props) {
         </label>
 
         <div className="photo-sample" aria-label="Así se verá">
-          <span className={`avatar avatar-lg photo-mini person-${profile.color}`} aria-hidden="true"><Framed loaded={loaded} crop={crop} size={44} /></span>
-          <span className={`avatar photo-mini person-${profile.color}`} aria-hidden="true"><Framed loaded={loaded} crop={crop} size={32} /></span>
+          <span className={`avatar avatar-lg photo-mini ${personClass(profile.color)}`} aria-hidden="true"><Framed loaded={loaded} crop={crop} size={44} /></span>
+          <span className={`avatar photo-mini ${personClass(profile.color)}`} aria-hidden="true"><Framed loaded={loaded} crop={crop} size={32} /></span>
           <span className="person-name">{profile.name}</span>
         </div>
 

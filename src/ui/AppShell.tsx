@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import { personClass } from '../domain/colors';
 import type { Plate } from '../domain/types';
 import { useSnapshot, useStore } from '../state/useApp';
 import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { Brand, BRAND_NAME } from './Brand';
+import { RestTimer } from './RestTimer';
 import { Toaster } from './Toaster';
 import { toHash, type Route } from './useHashRoute';
 import './AppShell.css';
@@ -26,7 +28,7 @@ function PersonSwitch() {
           <button
             key={p.id}
             type="button"
-            className={`who-btn person-${p.color}`}
+            className={`who-btn ${personClass(p.color)}`}
             aria-pressed={active}
             onClick={() => store.setActiveProfile(p.id)}
           >
@@ -102,6 +104,7 @@ export function AppShell({ route, plate, children }: { route: Route; plate?: Pla
         {children}
       </main>
       <Nav route={route} className="tabbar" />
+      <RestTimer where="app" />
       <Toaster />
     </div>
   );

@@ -3,6 +3,8 @@
 import type { LoadResult, Repository } from '../data/repository';
 import { LIMITS } from '../data/schema';
 import { newId } from '../domain/id';
+import type { FrameId } from '../domain/frames';
+import { reactionId, type ReactionKind } from '../domain/reactions';
 import { findSession, localDate } from '../domain/sessions';
 import type { AppData, Profile, ProfileColor, Session, SetDraft, SetLog, SetType, Theme } from '../domain/types';
 
@@ -159,11 +161,34 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
       return next;
     }),
     setTheme: (theme: Theme) => update(d => ({ ...d, theme })),
+    /** Marco alrededor de la foto; null lo quita. Comprobar antes que está desbloqueado (lo hace la pantalla). */
+    setProfileFrame: (id: string, frame: FrameId | null) => patchProfile(id, p => {
+      if (frame) return { ...p, frame };
+      const next = { ...p };
+      delete next.frame;
+      return next;
+    }),
+    /** Temporizador de descanso: opcional, apagado si no se enciende. */
+    setRestTimer: (on: boolean) => update(d => {
+      if (on) return { ...d, restTimer: true };
+      const next = { ...d };
+      delete next.restTimer;
+      return next;
+    }),
+    /** Pone o quita una reacción de una persona a un entreno. */
+    toggleReaction(sessionId: string, profileId: string, kind: ReactionKind) {
+      const id = reactionId(sessionId, profileId, kind);
+      update(d => {
+        if (d.reactions.some(r => r.id === id)) return { ...d, reactions: d.reactions.filter(r => r.id !== id) };
+        if (!d.sessions.some(s => s.id === sessionId)) return d;
+        return { ...d, reactions: [...d.reactions, { id, sessionId, profileId, kind, createdAt: stamp() }] };
+      });
+    },
     replaceAll: (data: AppData) => commit(data),
     /** Borra sesiones y series (de todos, o solo de una persona); las personas se quedan. */
     clearAll(onlyProfileId?: string) {
       const d = snapshot.data;
-      if (!onlyProfileId) { commit({ ...d, sessions: [], sets: [] }); return; }
+      if (!onlyProfileId) { commit({ ...d, sessions: [], sets: [], reactions: [] }); return; }
       const gone = new Set(d.sessions.filter(s => s.profileId === onlyProfileId).map(s => s.id));
       commit({ ...d, sessions: d.sessions.filter(s => !gone.has(s.id)), sets: d.sets.filter(x => !gone.has(x.sessionId)) });
     },

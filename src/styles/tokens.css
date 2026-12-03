@@ -88,6 +88,74 @@
 .person-yellow { --person: #F5D65E; --person-ink: light-dark(#7D6200, #F5D65E); }
 .person-sand   { --person: #E4D2AA; --person-ink: light-dark(#6E5A30, #E4D2AA); }
 .person-stone  { --person: #C5CEC8; --person-ink: light-dark(#4A5850, #C5CEC8); }
+/* Especiales (metales y degradados): --person-fill es el degradado del avatar; --person-on, el color de la inicial.
+   Los clásicos no tienen degradado: el avatar usa --person. */
+:is(.person-lime, .person-mint, .person-teal, .person-sky, .person-blue, .person-violet, .person-pink, .person-coral, .person-orange, .person-yellow, .person-sand, .person-stone) { --person-fill: initial; --person-on: initial; }
+.person-copper {
+  --person: #C4693A; --person-ink: light-dark(#8A3A18, #F6B48A); --person-on: #1C0E06;
+  --person-fill: linear-gradient(135deg, #5A2410 0%, #B8582C 26%, #F6B48A 46%, #C4693A 62%, #6B2F14 100%);
+}
+.person-silver {
+  --person: #B4BDC6; --person-ink: light-dark(#4B535C, #E1E6EB); --person-on: #1A1F24;
+  --person-fill: linear-gradient(135deg, #4B535C 0%, #9AA4AE 24%, #FFFFFF 46%, #C9D1D9 60%, #5D6670 100%);
+}
+.person-gold {
+  --person: #E2B13C; --person-ink: light-dark(#7A5410, #F2CF6B); --person-on: #2A1C02;
+  --person-fill: linear-gradient(135deg, #7A5410 0%, #D4A53A 26%, #FFF1B8 46%, #E2B13C 62%, #8A5D0C 100%);
+}
+.person-platinum {
+  --person: #C7D3DC; --person-ink: light-dark(#5D6A76, #E9EEF2); --person-on: #1A2028;
+  --person-fill: linear-gradient(135deg, #7F8C97 0%, #C7D3DC 26%, #FFFFFF 44%, #E9EEF2 56%, #8D9AA6 100%);
+}
+.person-rose-gold {
+  --person: #E7A59A; --person-ink: light-dark(#8C4A4A, #F2B8AC); --person-on: #2A1212;
+  --person-fill: linear-gradient(135deg, #7A3B3B 0%, #D98C80 28%, #FFE1D6 46%, #E7A59A 62%, #8C4A4A 100%);
+}
+.person-ocean {
+  --person: #39C6D6; --person-ink: light-dark(#0B6FA4, #7FE0EA); --person-on: #FFFFFF;
+  --person-fill: linear-gradient(150deg, #B8F3F0 0%, #39C6D6 30%, #0B6FA4 65%, #032B4F 100%);
+}
+.person-aurora {
+  --person: #7F8CFF; --person-ink: light-dark(#4F3FD0, #9FB6FF); --person-on: #FFFFFF;
+  --person-fill: linear-gradient(135deg, #1FD1A5 0%, #4F7CFF 45%, #B35CFF 75%, #FF7AD9 100%);
+}
+.person-emerald {
+  --person: #1FA874; --person-ink: light-dark(#0B7A52, #57E3A6); --person-on: #FFFFFF;
+  --person-fill: linear-gradient(135deg, #022E20 0%, #0B7A52 30%, #57E3A6 48%, #0F8A5F 64%, #03402B 100%);
+}
+.person-holo {
+  --person: #C79BFF; --person-ink: light-dark(#8A3FA0, #FFC7E8); --person-on: #2A1440;
+  --person-fill: conic-gradient(from 210deg, #FF9AD5, #FFE38A, #9BFFCF, #8AD8FF, #C79BFF, #FF9AD5);
+}
+.person-obsidian {
+  --person: #4A3870; --person-ink: light-dark(#3E2B63, #B9A2E8); --person-on: #FFFFFF;
+  --person-fill: radial-gradient(circle at 30% 25%, #7B5BB0 0%, #2A2140 35%, #110E1A 70%, #050407 100%);
+}
+.person-sunset {
+  --person: #FF8A5C; --person-ink: light-dark(#B23A5E, #FFB07A); --person-on: #2A0A14;
+  --person-fill: linear-gradient(160deg, #FFD56B 0%, #FF8A5C 38%, #E8467C 68%, #6B2A8C 100%);
+}
+.person-galaxy {
+  --person: #4A1F7A; --person-ink: light-dark(#4A1F7A, #B8A2FF); --person-on: #FFFFFF;
+  --person-fill: 
+    radial-gradient(1px 1px at 22% 30%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 68% 22%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 52% 70%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 82% 60%, #fff 99%, transparent),
+    radial-gradient(circle at 70% 70%, rgba(255, 92, 200, .55), transparent 45%),
+    linear-gradient(135deg, #0D2A5C 0%, #4A1F7A 50%, #1B1446 100%);
+}
+/* En oscuro, el nombre de un color especial se pinta con su degradado (en claro no se leería bien). */
+:root[data-theme="dark"] .person-name.person-gem,
+:root[data-theme="dark"] .person-gem .person-name {
+  background: var(--person-fill); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .person-name.person-gem,
+  :root:not([data-theme]) .person-gem .person-name {
+    background: var(--person-fill); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+}
 
 @media (min-width: 720px) {
   :root { --gutter: 32px; }

@@ -23,6 +23,8 @@ export interface SetRowProps {
   onDelete?(): void;
   /** Día bloqueado o futuro: todo de solo lectura. */
   locked?: boolean;
+  /** Fue récord personal al hacerla (peso máximo o 1RM estimado). */
+  record?: 'kg' | 'e1rm' | undefined;
 }
 
 export function SetRow(p: SetRowProps) {
@@ -67,6 +69,11 @@ export function SetRow(p: SetRowProps) {
         </button>
       )}
       {p.variantTag && <span className="set-variant">{p.variantTag}</span>}
+      {p.record && (
+        <span className="set-pr" title={p.record === 'kg' ? 'Récord de peso' : 'Récord de 1RM estimado'}>
+          <Icon name="trophy" />{p.record === 'kg' ? 'Récord' : 'Récord 1RM'}
+        </span>
+      )}
       </div>
     </li>
   );

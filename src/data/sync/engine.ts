@@ -172,7 +172,7 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
 
   async function pullSince(spaceId: string, cursors: Cursors | null): Promise<{ batch: RemoteBatch; cursors: Cursors }> {
     const batch = emptyBatch();
-    const next: Cursors = { profiles: null, sessions: null, set_logs: null, ...cursors };
+    const next: Cursors = { profiles: null, sessions: null, set_logs: null, reactions: null, ...cursors };
     for (const table of TABLES) {
       const cur = cursors?.[table] ?? null;
       const since = cur ? new Date(Date.parse(cur) - OVERLAP_MS).toISOString() : null;

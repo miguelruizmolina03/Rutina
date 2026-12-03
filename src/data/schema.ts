@@ -2,6 +2,8 @@
 import { z } from 'zod';
 import { newId } from '../domain/id';
 import { PROFILE_COLOR_IDS } from '../domain/colors';
+import { FRAME_IDS } from '../domain/frames';
+import { REACTION_IDS } from '../domain/reactions';
 import type { AppData } from '../domain/types';
 
 export const LIMITS = { kgMax: 999, kgStep: 0.25, repsMax: 999, nameMax: 24, photoMax: 150_000 } as const;
@@ -22,6 +24,7 @@ const profile = z.object({
   // todos los datos; se usa lima y se quita la foto.
   color: z.enum(PROFILE_COLOR_IDS).catch('lime'),
   photo: photoSchema.optional().catch(undefined),
+  frame: z.enum(FRAME_IDS).optional().catch(undefined),
 });
 
 const session = z.object({
@@ -47,6 +50,14 @@ const setLog = z.object({
   updatedAt: isoDateTime,
 });
 
+const reaction = z.object({
+  id: z.string().min(1).max(160),
+  sessionId: id,
+  profileId: id,
+  kind: z.enum(REACTION_IDS),
+  createdAt: isoDateTime,
+});
+
 export const appDataSchema = z.object({
   schemaVersion: z.literal(3),
   profiles: z.array(profile).min(1).max(10),
@@ -54,6 +65,10 @@ export const appDataSchema = z.object({
   theme: z.enum(['auto', 'light', 'dark']),
   sessions: z.array(session).max(20_000),
   sets: z.array(setLog).max(200_000),
+  // Reacciones desconocidas (de una versión más nueva) o de antes de existir: se descartan sin romper nada.
+  reactions: z.array(z.unknown()).max(50_000).optional()
+    .transform(list => (list ?? []).flatMap(r => { const p = reaction.safeParse(r); return p.success ? [p.data] : []; })),
+  restTimer: z.boolean().optional().catch(undefined),
 }).superRefine((d, ctx) => {
   const profileIds = new Set(d.profiles.map(p => p.id));
   if (!profileIds.has(d.activeProfileId)) ctx.addIssue({ code: 'custom', path: ['activeProfileId'], message: 'persona activa inexistente' });
@@ -86,6 +101,7 @@ export function emptyAppData(): AppData {
     theme: 'auto',
     sessions: [],
     sets: [],
+    reactions: [],
   };
 }
 

@@ -79,3 +79,32 @@
 .hist-weeks { display: grid; gap: 22px; }
 .hist-week { display: grid; gap: 8px; }
 .hist-week-title { font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
+
+/* Récords en el detalle. */
+.detail-sets li.is-pr { background: linear-gradient(135deg, rgba(247, 215, 116, .35), rgba(226, 177, 60, .25)); box-shadow: inset 0 0 0 1px rgba(226, 177, 60, .6); }
+.detail-pr { display: inline-grid; place-items: center; color: light-dark(#8A5D0C, #F2CF6B); font-size: 15px; }
+.stat-pr strong { display: inline-flex; align-items: center; gap: 4px; color: light-dark(#8A5D0C, #F2CF6B); }
+.stat-pr .ico { font-size: .9em; }
+
+/* Reacciones. */
+.reactions { display: grid; gap: 10px; margin-top: 16px; padding: 14px; }
+.reactions-title { font: 800 var(--t-md, 1rem)/1.2 var(--f-display); }
+.reaction-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.reaction-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 52px; height: 44px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--stroke-2); background: var(--surface-2); color: var(--text);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+.reaction-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); }
+.reaction-btn:active { transform: scale(.92); }
+.reaction-btn:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.reaction-emoji { font-size: 20px; line-height: 1; }
+.reaction-count { font-size: var(--t-sm); font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .reaction-btn[aria-pressed="true"] .reaction-emoji { animation: reaction-pop 360ms var(--ease-out); }
+}
+@keyframes reaction-pop { 50% { transform: scale(1.35); } }
+.reactions-who { display: flex; flex-wrap: wrap; gap: 8px; }
+.reactions-who li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-sm); }
+.reaction-chips { display: inline-flex; gap: 4px; }
+.reaction-chips small { font-size: .8em; margin-left: 1px; }

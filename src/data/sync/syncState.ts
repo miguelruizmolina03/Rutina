@@ -18,13 +18,17 @@ export interface SyncState {
   lastSyncAt: string | null;
 }
 
-const row = z.object({ id: z.string().min(1).max(64), deleted_at: z.string().nullable() }).passthrough();
+const row = z.object({ id: z.string().min(1).max(160), deleted_at: z.string().nullable() }).passthrough();
 
 const stateSchema = z.object({
   userId: z.string().nullable(),
   spaceId: z.string().nullable(),
   joinCode: z.string().nullable(),
-  cursors: z.object({ profiles: z.string().nullable(), sessions: z.string().nullable(), set_logs: z.string().nullable() }).nullable(),
+  cursors: z.object({
+    profiles: z.string().nullable(), sessions: z.string().nullable(), set_logs: z.string().nullable(),
+    // Tabla añadida después: los navegadores ya enlazados la bajan entera la primera vez.
+    reactions: z.string().nullable().default(null),
+  }).nullable(),
   pending: z.array(z.object({ table: z.enum(TABLES), row })).max(200_000),
   lastSyncAt: z.string().nullable(),
 });

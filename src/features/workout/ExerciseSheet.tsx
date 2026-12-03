@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getVariant } from '../../domain/catalog';
+import { suggestProgression, type Suggestion } from '../../domain/progression';
+import { recordFlags } from '../../domain/records';
 import { newId } from '../../domain/id';
 import {
   findSession, lastPerformance, localDate, preferredVariant, remainingDrafts, setsFor, suggestRows,
@@ -9,7 +11,9 @@ import { useData, useStore } from '../../state/useApp';
 import { chooseVariant, chosenVariant } from '../../state/variantChoice';
 import { Figure } from '../../ui/Figure';
 import { Icon } from '../../ui/Icon';
-import { fmtDateShort, fmtRest, fmtSet, fmtTarget } from '../../ui/format';
+import { fmtDateShort, fmtKg, fmtRest, fmtSet, fmtTarget } from '../../ui/format';
+import { RestTimer } from '../../ui/RestTimer';
+import { startRest } from '../../ui/restClock';
 import { toast } from '../../ui/toast';
 import { SetRow } from './SetRow';
 import { VariantPicker } from './VariantPicker';
@@ -31,6 +35,29 @@ type Draft = SetDraft & { key: string; touched: boolean };
 
 const toDrafts = (rows: SetDraft[], touched = false): Draft[] => rows.map(r => ({ ...r, key: newId(), touched }));
 
+function suggestionText(s: Suggestion): string {
+  switch (s.kind) {
+    case 'up': return `Hiciste el máximo en todas: toca subir a ${fmtKg(s.kg)} kg y empezar en ${s.reps} reps.`;
+    case 'reps': return `Mismo peso, ${fmtKg(s.kg)} kg, e intenta llegar a ${s.reps} reps.`;
+    case 'hold': return `Quédate en ${fmtKg(s.kg)} kg hasta llegar a ${s.reps} reps en todas.`;
+  }
+}
+
+/** Sugerencia de progresión con un botón para ponerla en las series que aún no se han tocado. */
+function ProgressionHint({ suggestion, canApply, onApply }: { suggestion: Suggestion; canApply: boolean; onApply(): void }) {
+  return (
+    <div className={`hint hint-${suggestion.kind}`}>
+      <Icon name={suggestion.kind === 'up' ? 'trend-up' : suggestion.kind === 'reps' ? 'arrow-up' : 'equals'} className="hint-ico" />
+      <p className="hint-text"><strong>{suggestion.kind === 'up' ? 'Sube peso' : suggestion.kind === 'reps' ? 'Sube reps' : 'Mantén'}</strong> {suggestionText(suggestion)}</p>
+      {canApply && (
+        <button type="button" className="btn btn-ghost hint-btn" onClick={onApply}>
+          Usar {fmtKg(suggestion.kg)} × {suggestion.reps}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = false }: Pick<Props, 'day' | 'ex' | 'profileId' | 'today' | 'readOnly'> & {
   variantId: string;
   announce(msg: string): void;
@@ -43,6 +70,17 @@ function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = 
   const last = lastPerformance(data, profileId, ex.id, variantId, date);
 
   const [drafts, setDrafts] = useState<Draft[]>(() => toDrafts(remainingDrafts(suggestRows(ex, last), saved)));
+  const [record, setRecord] = useState<string | null>(null);
+  const suggestion = readOnly ? null : suggestProgression(ex, last);
+  const flags = recordFlags(data, profileId);
+  const untouched = drafts.filter(d => !d.touched && d.type === 'working');
+  const canApply = !!suggestion && untouched.some(d => d.kg !== suggestion.kg || d.reps !== suggestion.reps);
+
+  function applySuggestion() {
+    if (!suggestion) return;
+    setDrafts(ds => ds.map(d => (!d.touched && d.type === 'working' ? { ...d, kg: suggestion.kg, reps: suggestion.reps } : d)));
+    announce(`Puesto ${fmtKg(suggestion.kg)} kg por ${suggestion.reps} en las series pendientes.`);
+  }
 
   const patchDraft = (key: string, patch: Partial<Draft>) =>
     setDrafts(ds => ds.map(d => (d.key === key ? { ...d, ...patch, touched: true } : d)));
@@ -52,7 +90,11 @@ function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = 
     setDrafts(ds => ds.filter(x => x.key !== d.key));
     const working = saved.filter(s => s.type === 'working').length + (set.type === 'working' ? 1 : 0);
     const label = set.type === 'warmup' ? 'Calentamiento guardado' : `Serie ${working} guardada`;
-    announce(`${label}: ${fmtSet(set)}.${set.type === 'working' && working === ex.target.sets ? ' Ejercicio completo.' : ''}`);
+    const kind = recordFlags(store.getSnapshot().data, profileId).get(set.id);
+    const pr = kind ? (kind === 'kg' ? `¡Récord de peso! ${fmtSet(set)}` : `¡Récord de 1RM estimado! ${fmtSet(set)}`) : null;
+    if (pr) setRecord(pr);
+    announce(`${label}: ${fmtSet(set)}.${set.type === 'working' && working === ex.target.sets ? ' Ejercicio completo.' : ''}${pr ? ` ${pr}.` : ''}`);
+    if (set.type === 'working' && store.getSnapshot().data.restTimer) startRest(ex.target.restSec);
   }
 
   function removeDraft(d: Draft) {
@@ -77,6 +119,8 @@ function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = 
 
   return (
     <>
+      {suggestion && <ProgressionHint suggestion={suggestion} canApply={canApply} onApply={applySuggestion} />}
+      {record && <p className="pr-banner" aria-hidden="true"><Icon name="trophy" />{record}</p>}
       <div className="set-head" aria-hidden="true">
         <span>Serie</span><span>Kg</span><span>Reps</span><span />
       </div>
@@ -96,6 +140,7 @@ function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = 
             onCheck={() => unsave(s)}
             onDelete={() => unsave(s)}
             locked={readOnly}
+            record={flags.get(s.id)}
           />
         ))}
         {!readOnly && drafts.map(d => (
@@ -210,6 +255,8 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
         <SetEditor key={variantId} day={day} ex={ex} profileId={profileId} today={today} variantId={variantId} announce={setMessage} readOnly={readOnly} />
 
         <p className="sr-only" role="status" aria-live="polite">{message}</p>
+
+        <RestTimer where="sheet" />
 
         <nav className="sheet-nav" aria-label="Otros ejercicios">
           {prev

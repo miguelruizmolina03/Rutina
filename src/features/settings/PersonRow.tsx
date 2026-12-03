@@ -1,68 +1,135 @@
-import { useEffect, useId, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type ChangeEvent } from 'react';
 import { LIMITS } from '../../data/schema';
-import { colorLabel, LOCKED_COLORS, PROFILE_COLORS } from '../../domain/colors';
-import type { Profile } from '../../domain/types';
-import { useStore } from '../../state/useApp';
+import { isUnlocked, profileStats, progressOf, unlockText, type Unlock } from '../../domain/achievements';
+import { colorLabel, personClass, PROFILE_COLORS, SPECIAL_COLORS } from '../../domain/colors';
 import { FRAME_TIERS, FRAMES } from '../../domain/frames';
+import { localDate } from '../../domain/sessions';
+import type { Profile } from '../../domain/types';
+import { useData, useStore } from '../../state/useApp';
 import { Avatar, PersonName } from '../../ui/Avatar';
 import { Frame } from '../../ui/Frame';
-import { Icon } from '../../ui/Icon';
+import { Icon, type IconName } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
 import { loadImage, PhotoError, type Loaded } from './photo';
 import { PhotoEditor } from './PhotoEditor';
 
-/** Colores especiales: se enseñan con candado y lo que hará falta para conseguirlos. Aún no se pueden ganar. */
-function LockedColors() {
-  const retos = LOCKED_COLORS.filter(c => c.kind === 'reto');
-  const premium = LOCKED_COLORS.filter(c => c.kind === 'premium');
-  const group = (title: string, list: typeof LOCKED_COLORS) => (
-    <div className="gem-group">
-      <h4 className="palette-sub">{title}</h4>
-      <ul className="gems">
-        {list.map(c => (
-          <li key={c.id} className={`gem-card gem-${c.id}`} aria-label={`${c.label}, bloqueado. ${c.how}.`}>
-            <span className="gem" aria-hidden="true">
-              <span className="gem-lock"><Icon name="lock" /></span>
-            </span>
-            <span className="gem-text" aria-hidden="true">
-              <strong className="gem-name">{c.label}</strong>
-              <span className="gem-how"><Icon name={c.kind === 'premium' ? 'crown' : 'users-three'} />{c.how}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+type Stats = ReturnType<typeof profileStats>;
+
+/** Estadísticas de la persona (para saber qué colores y marcos tiene desbloqueados). */
+function useStats(profileId: string): Stats {
+  const data = useData();
+  return useMemo(() => profileStats(data, profileId, localDate(new Date())), [data, profileId]);
+}
+
+function unlockIcon(u: Unlock): IconName {
+  return u.kind === 'premium' ? 'crown' : u.kind === 'invite' ? 'users-three' : 'barbell';
+}
+
+/** Lo que falta para desbloquear: texto, y barra de avance si depende de entrenar. */
+function UnlockHint({ unlock, stats }: { unlock: Unlock; stats: Stats }) {
+  const p = progressOf(unlock, stats);
+  return (
+    <span className="gem-how">
+      <Icon name={unlockIcon(unlock)} />
+      <span>{unlockText(unlock)}{p && <span className="unlock-count"> · {p.value}/{p.target}</span>}</span>
+      {p && <span className="unlock-bar" aria-hidden="true"><span style={{ width: `${(p.value / p.target) * 100}%` }} /></span>}
+    </span>
   );
+}
+
+const hintLabel = (u: Unlock, stats: Stats) => {
+  const p = progressOf(u, stats);
+  return `${unlockText(u)}${p ? ` (llevas ${p.value} de ${p.target})` : ''}`;
+};
+
+const SPECIAL_GROUPS = [
+  { title: 'Entrenando', test: (u: Unlock) => u.kind === 'metric' },
+  { title: 'Con amigos', test: (u: Unlock) => u.kind === 'invite' },
+  { title: 'Forge Pro', test: (u: Unlock) => u.kind === 'premium' },
+] as const;
+
+/** Colores especiales: los de entreno se pueden elegir al conseguirlos; amigos y Forge Pro aún no se pueden ganar. */
+function SpecialColors({ profile, stats }: { profile: Profile; stats: Stats }) {
+  const store = useStore();
   return (
     <section className="gem-wrap" aria-label="Colores especiales">
       <h3 className="palette-title"><Icon name="sparkle" />Especiales</h3>
-      <p className="set-note">Metálicos y degradados que se desbloquean con retos o con Forge Pro. Muy pronto.</p>
-      {group('Con retos', retos)}
-      {group('Forge Pro', premium)}
+      <p className="set-note">Metálicos y degradados. Los de entreno se desbloquean solos al conseguir el logro.</p>
+      {SPECIAL_GROUPS.map(g => (
+        <div key={g.title} className="gem-group">
+          <h4 className="palette-sub">{g.title}</h4>
+          <ul className="gems">
+            {SPECIAL_COLORS.filter(c => g.test(c.unlock)).map(c => {
+              if (isUnlocked(c.unlock, stats)) {
+                return (
+                  <li key={c.id}>
+                    <label className={`gem-card gem-opt ${personClass(c.id)}`}>
+                      <input type="radio" name={`color-${profile.id}`} checked={profile.color === c.id} onChange={() => store.setProfileColor(profile.id, c.id)} />
+                      <span className="gem" aria-hidden="true"><span className="gem-check"><Icon name="check" /></span></span>
+                      <span className="gem-text">
+                        <strong className="gem-name">{c.label}</strong>
+                        <span className="gem-how"><Icon name="check-circle" />Desbloqueado</span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              }
+              return (
+                <li key={c.id} className={`gem-card ${personClass(c.id)}`} aria-label={`${c.label}, bloqueado. ${hintLabel(c.unlock, stats)}.`}>
+                  <span className="gem" aria-hidden="true"><span className="gem-lock"><Icon name="lock" /></span></span>
+                  <span className="gem-text" aria-hidden="true">
+                    <strong className="gem-name">{c.label}</strong>
+                    <UnlockHint unlock={c.unlock} stats={stats} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
 
-/** Marcos alrededor de la foto. Ninguno libre por ahora: se ven sobre tu propia foto, con candado. */
+/** Marcos alrededor de la foto. Los de entreno se eligen al conseguirlos; el resto se ven con candado. */
 function FramePicker({ profile, id }: { profile: Profile; id: string }) {
+  const store = useStore();
+  const stats = useStats(profile.id);
+  const name = `frame-${profile.id}`;
   return (
     <section className="palette" id={id} aria-label="Marcos">
       <h3 className="palette-title"><Icon name="sparkle" />Marcos</h3>
-      <p className="set-note">Así quedarían alrededor de tu foto. Se consiguen con retos o con Forge Pro. Muy pronto.</p>
+      <p className="set-note">Se ven sobre tu foto. Los de entreno se desbloquean solos al conseguir el logro.</p>
+      <label className="frame-card frame-opt frame-none-opt">
+        <input type="radio" name={name} checked={!profile.frame} onChange={() => store.setProfileFrame(profile.id, null)} />
+        <Frame id="" profile={profile} />
+        <span className="gem-text"><strong className="gem-name">Sin marco</strong></span>
+      </label>
       {FRAME_TIERS.map(t => (
         <div key={t.id} className="gem-group">
           <h4 className={`palette-sub tier-${t.id}`}>{t.label}</h4>
           <ul className="frames">
-            {FRAMES.filter(f => f.tier === t.id).map(f => (
-              <li key={f.id} className={`frame-card tier-${f.tier}`} aria-label={`Marco ${f.label}, bloqueado. ${f.how}.`}>
+            {FRAMES.filter(f => f.tier === t.id).map(f => (isUnlocked(f.unlock, stats) ? (
+              <li key={f.id}>
+                <label className={`frame-card frame-opt tier-${f.tier}`}>
+                  <input type="radio" name={name} checked={profile.frame === f.id} onChange={() => store.setProfileFrame(profile.id, f.id)} />
+                  <Frame id={f.id} profile={profile} />
+                  <span className="gem-text">
+                    <strong className="gem-name">{f.label}</strong>
+                    <span className="gem-how"><Icon name="check-circle" />Desbloqueado</span>
+                  </span>
+                </label>
+              </li>
+            ) : (
+              <li key={f.id} className={`frame-card tier-${f.tier}`} aria-label={`Marco ${f.label}, bloqueado. ${hintLabel(f.unlock, stats)}.`}>
                 <Frame id={f.id} profile={profile} />
                 <span className="frame-lock" aria-hidden="true"><Icon name="lock" /></span>
                 <span className="gem-text" aria-hidden="true">
                   <strong className="gem-name">{f.label}</strong>
-                  <span className="gem-how"><Icon name={f.tier === 'premium' ? 'crown' : f.how.startsWith('Invita') ? 'users-three' : 'barbell'} />{f.how}</span>
+                  <UnlockHint unlock={f.unlock} stats={stats} />
                 </span>
               </li>
-            ))}
+            )))}
           </ul>
         </div>
       ))}
@@ -72,13 +139,14 @@ function FramePicker({ profile, id }: { profile: Profile; id: string }) {
 
 function ColorPicker({ profile, id }: { profile: Profile; id: string }) {
   const store = useStore();
+  const stats = useStats(profile.id);
   return (
     <div className="palette" id={id}>
       <fieldset className="palette-classic">
         <legend className="palette-title">Clásicos</legend>
         <div className="swatches">
           {PROFILE_COLORS.map(c => (
-            <label key={c.id} className={`swatch-opt person-${c.id}`}>
+            <label key={c.id} className={`swatch-opt ${personClass(c.id)}`}>
               <input type="radio" name={`color-${profile.id}`} checked={profile.color === c.id} onChange={() => store.setProfileColor(profile.id, c.id)} />
               <span className="swatch-dot" aria-hidden="true"><Icon name="check" /></span>
               <span className="swatch-name">{c.label}</span>
@@ -86,19 +154,26 @@ function ColorPicker({ profile, id }: { profile: Profile; id: string }) {
           ))}
         </div>
       </fieldset>
-      <LockedColors />
+      <SpecialColors profile={profile} stats={stats} />
     </div>
   );
+}
+
+/** Foto con su marco (o sin él). */
+function PersonPhoto({ profile }: { profile: Profile }) {
+  return profile.frame
+    ? <Frame id={profile.frame} profile={profile} />
+    : <Avatar profile={profile} className="avatar-lg" />;
 }
 
 /** Persona de otra cuenta: se ve, pero solo su cuenta la puede cambiar. */
 function OtherPerson({ profile }: { profile: Profile }) {
   return (
-    <li className={`person-row person-other person-${profile.color}`}>
-      <Avatar profile={profile} className="avatar-lg" />
+    <li className={`person-row person-other ${personClass(profile.color)}`}>
+      <PersonPhoto profile={profile} />
       <div className="person-other-text">
         <PersonName profile={profile} />
-        <span className="set-note"><Icon name="lock" />Solo su cuenta puede cambiar su nombre, color y foto.</span>
+        <span className="set-note"><Icon name="lock" />Solo su cuenta puede cambiar su nombre, color, foto y marco.</span>
       </div>
     </li>
   );
@@ -153,9 +228,9 @@ function EditablePerson({ profile, index, isMe }: { profile: Profile; index: num
   const who = profile.name || `la persona ${index + 1}`;
 
   return (
-    <li className={`person-row person-${profile.color}`}>
+    <li className={`person-row ${personClass(profile.color)}`}>
       <label className="avatar-pick" title="Cambiar foto">
-        <Avatar profile={profile} className="avatar-lg" />
+        <PersonPhoto profile={profile} />
         <span className="avatar-cam" aria-hidden="true"><Icon name="camera" /></span>
         <input id={fileId} type="file" accept="image/*,.heic,.heif,.avif,.webp" aria-label={`Foto de ${who}`} onChange={onFile} />
       </label>
@@ -178,7 +253,7 @@ function EditablePerson({ profile, index, isMe }: { profile: Profile; index: num
             <Icon name="caret-down" className="color-caret" />
           </button>
           <button type="button" className="btn color-btn" aria-expanded={open === 'frame'} aria-controls={framesId} onClick={() => setOpen(o => (o === 'frame' ? null : 'frame'))}>
-            <span>Marco: ninguno</span>
+            <span>Marco: {FRAMES.find(f => f.id === profile.frame)?.label ?? 'ninguno'}</span>
             <Icon name="caret-down" className="color-caret" />
           </button>
           <label htmlFor={fileId} className="btn btn-ghost">

@@ -242,4 +242,33 @@ describe('sincronización', () => {
     await until(() => reopened.getStatus().phase === 'synced');
     expect(reopened.getStatus().pending).toBe(0);
   });
+
+  it('reacciones y marco: cada uno pone y quita las suyas y le llegan al otro', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    a.store.logSet({ profileId: 'u-1', ...jalon, type: 'working', kg: 50, reps: 10 });
+    await a.engine.syncNow();
+    const b = phone(server);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!);
+    const sid = b.data().sessions[0]!.id;
+
+    b.store.toggleReaction(sid, 'u-2', 'fire');
+    b.store.toggleReaction(sid, 'u-2', 'strong');
+    b.store.setProfileFrame('u-2', 'ring');
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+    expect(a.data().reactions.map(r => [r.profileId, r.kind]).sort()).toEqual([['u-2', 'fire'], ['u-2', 'strong']]);
+    expect(a.data().profiles.find(p => p.id === 'u-2')?.frame).toBe('ring');
+
+    // A no puede quitar las de B (no se sube), B sí.
+    a.store.toggleReaction(sid, 'u-2', 'fire');
+    expect(a.engine.getStatus().pending).toBe(0);
+    b.store.toggleReaction(sid, 'u-2', 'fire');
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+    expect(b.data().reactions.map(r => r.kind)).toEqual(['strong']);
+    expect(server.live([...server.spaces.keys()][0]!, 'reactions').map(r => r.kind)).toEqual(['strong']);
+  });
 });

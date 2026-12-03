@@ -1,14 +1,18 @@
 /* Filas de Supabase (profiles, sessions, set_logs) y su conversión desde y hacia AppData.
    Lo que llega del servidor se valida con zod como todo lo que entra de fuera. */
 import { z } from 'zod';
-import type { AppData, Profile, Session, SetLog } from '../../domain/types';
+import { FRAME_IDS } from '../../domain/frames';
+import { REACTION_IDS } from '../../domain/reactions';
+import type { AppData, Profile, Reaction, Session, SetLog } from '../../domain/types';
 import { PROFILE_COLOR_IDS } from '../../domain/colors';
 import { LIMITS, photoSchema } from '../schema';
 
-export const TABLES = ['profiles', 'sessions', 'set_logs'] as const;
+export const TABLES = ['profiles', 'sessions', 'set_logs', 'reactions'] as const;
 export type Table = (typeof TABLES)[number];
 
-export interface ProfileRow { id: string; name: string; color: Profile['color']; photo: string | null; position: number; deleted_at: string | null }
+export interface ProfileRow {
+  id: string; name: string; color: Profile['color']; photo: string | null; frame: Profile['frame'] | null; position: number; deleted_at: string | null;
+}
 export interface SessionRow {
   id: string; profile_id: string; day_id: string; date: string; started_at: string; finished_at: string | null;
   source: Session['source']; deleted_at: string | null;
@@ -17,21 +21,23 @@ export interface SetRow {
   id: string; session_id: string; exercise_id: string; variant_id: string; ord: number; type: SetLog['type'];
   kg: number | null; reps: number | null; created_at: string; updated_at: string; deleted_at: string | null;
 }
-export interface RowOf { profiles: ProfileRow; sessions: SessionRow; set_logs: SetRow }
-export type AnyRow = ProfileRow | SessionRow | SetRow;
+export interface ReactionRow { id: string; session_id: string; profile_id: string; kind: Reaction['kind']; created_at: string; deleted_at: string | null }
+export interface RowOf { profiles: ProfileRow; sessions: SessionRow; set_logs: SetRow; reactions: ReactionRow }
+export type AnyRow = ProfileRow | SessionRow | SetRow | ReactionRow;
 
 /** Un cambio pendiente de subir. deleted_at en la fila marca el borrado. */
 export type Change =
   | { table: 'profiles'; row: ProfileRow }
   | { table: 'sessions'; row: SessionRow }
-  | { table: 'set_logs'; row: SetRow };
+  | { table: 'set_logs'; row: SetRow }
+  | { table: 'reactions'; row: ReactionRow };
 
 export const changeKey = (c: { table: Table; row: { id: string } }) => `${c.table}:${c.row.id}`;
 
 /* ---- Desde AppData ---- */
 
 export const profileRow = (p: Profile, position: number): ProfileRow =>
-  ({ id: p.id, name: p.name, color: p.color, photo: p.photo ?? null, position, deleted_at: null });
+  ({ id: p.id, name: p.name, color: p.color, photo: p.photo ?? null, frame: p.frame ?? null, position, deleted_at: null });
 
 export const sessionRow = (s: Session): SessionRow => ({
   id: s.id, profile_id: s.profileId, day_id: s.dayId, date: s.date, started_at: s.startedAt,
@@ -43,10 +49,20 @@ export const setRow = (x: SetLog): SetRow => ({
   type: x.type, kg: x.kg, reps: x.reps, created_at: x.createdAt, updated_at: x.updatedAt, deleted_at: null,
 });
 
+export const reactionRow = (r: Reaction): ReactionRow =>
+  ({ id: r.id, session_id: r.sessionId, profile_id: r.profileId, kind: r.kind, created_at: r.createdAt, deleted_at: null });
+
 /* ---- Hacia AppData ---- */
 
-export const toProfile = (r: ProfileRow): Profile =>
-  (r.photo ? { id: r.id, name: r.name, color: r.color, photo: r.photo } : { id: r.id, name: r.name, color: r.color });
+export function toProfile(r: ProfileRow): Profile {
+  const p: Profile = { id: r.id, name: r.name, color: r.color };
+  if (r.photo) p.photo = r.photo;
+  if (r.frame) p.frame = r.frame;
+  return p;
+}
+
+export const toReaction = (r: ReactionRow): Reaction =>
+  ({ id: r.id, sessionId: r.session_id, profileId: r.profile_id, kind: r.kind, createdAt: r.created_at });
 
 export const toSession = (r: SessionRow): Session => ({
   id: r.id, profileId: r.profile_id, dayId: r.day_id, date: r.date, startedAt: r.started_at,
@@ -74,6 +90,7 @@ export const remoteSchemas = {
   profiles: z.object({
     id, name: z.string().min(1).max(LIMITS.nameMax), color: z.enum(PROFILE_COLOR_IDS).catch('lime'),
     photo: photoSchema.nullable().optional().catch(null).transform(v => v ?? null),
+    frame: z.enum(FRAME_IDS).nullable().optional().catch(null).transform(v => v ?? null),
     position: z.number().int().min(0).max(9), deleted_at: deleted, server_updated_at: stamp,
   }),
   sessions: z.object({
@@ -85,12 +102,18 @@ export const remoteSchemas = {
     type: z.enum(['warmup', 'working']), kg: kg.nullable(), reps: reps.nullable(),
     created_at: stamp, updated_at: stamp, deleted_at: deleted, server_updated_at: stamp,
   }),
+  reactions: z.object({
+    id: z.string().min(1).max(160), session_id: id, profile_id: id, kind: z.enum(REACTION_IDS),
+    created_at: stamp, deleted_at: deleted, server_updated_at: stamp,
+  }),
 } as const;
 
 export type Remote<T extends Table> = RowOf[T] & { server_updated_at: string };
-export interface RemoteBatch { profiles: Remote<'profiles'>[]; sessions: Remote<'sessions'>[]; set_logs: Remote<'set_logs'>[] }
+export interface RemoteBatch {
+  profiles: Remote<'profiles'>[]; sessions: Remote<'sessions'>[]; set_logs: Remote<'set_logs'>[]; reactions: Remote<'reactions'>[];
+}
 
-export const emptyBatch = (): RemoteBatch => ({ profiles: [], sessions: [], set_logs: [] });
+export const emptyBatch = (): RemoteBatch => ({ profiles: [], sessions: [], set_logs: [], reactions: [] });
 
 /** Valida filas del servidor. Las que no valen se descartan (y se cuentan) en vez de romper la sincronización. */
 export function parseRemoteRows<T extends Table>(table: T, raw: unknown[]): { rows: Remote<T>[]; rejected: number } {
@@ -110,5 +133,6 @@ export function rowsOf(data: AppData): { [T in Table]: Map<string, RowOf[T]> } {
     profiles: new Map(data.profiles.map((p, i) => [p.id, profileRow(p, i)])),
     sessions: new Map(data.sessions.map(s => [s.id, sessionRow(s)])),
     set_logs: new Map(data.sets.map(x => [x.id, setRow(x)])),
+    reactions: new Map(data.reactions.map(r => [r.id, reactionRow(r)])),
   };
 }

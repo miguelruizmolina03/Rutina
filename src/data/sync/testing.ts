@@ -25,7 +25,7 @@ export function createFakeServer() {
   const resetCodes = new Map<string, string>();
   const mail: Array<{ to: string; code: string; redirectTo: string }> = [];
   const spaces = new Map<string, { joinCode: string; members: string[] }>();
-  const tables: Record<Table, Map<string, StoredRow>> = { profiles: new Map(), sessions: new Map(), set_logs: new Map() };
+  const tables: Record<Table, Map<string, StoredRow>> = { profiles: new Map(), sessions: new Map(), set_logs: new Map(), reactions: new Map() };
   const server = { online: true };
 
   const tick = () => new Date((clock += 1000)).toISOString().replace('Z', '+00:00');
@@ -141,7 +141,7 @@ export function createFakeServer() {
         // RLS: cada cuenta solo crea y modifica lo suyo (también al pisar una fila existente).
         const owner = (t: Table, r: Record<string, unknown>): string | undefined => {
           if (t === 'profiles') return r.id as string;
-          if (t === 'sessions') return r.profile_id as string;
+          if (t === 'sessions' || t === 'reactions') return r.profile_id as string;
           return tables.sessions.get(`${spaceId}:${r.session_id as string}`)?.profile_id as string | undefined;
         };
         for (const r of rows as unknown as Record<string, unknown>[]) {

@@ -7,7 +7,9 @@ import { useActiveProfile, useData } from '../../state/useApp';
 import { FigureTile } from '../../ui/FigureTile';
 import { fmtDateLong, fmtDateShort, fmtKg, fmtSet } from '../../ui/format';
 import { useNow } from '../../ui/useNow';
+import { AchievementList, StreakCard } from './Achievements';
 import { BodyMap } from './BodyMap';
+import { ExerciseChart } from './ExerciseChart';
 import './progress.css';
 import { PersonName } from '../../ui/Avatar';
 
@@ -39,8 +41,10 @@ export function ProgressScreen() {
     <div className="progress">
       <header className="page-head">
         <h1 className="page-title">Progreso</h1>
-        <p className="page-sub">Series efectivas por músculo · <PersonName profile={profile} /></p>
+        <p className="page-sub">Racha, músculos, ejercicios y logros · <PersonName profile={profile} /></p>
       </header>
+
+      <StreakCard profile={profile} today={today} />
 
       <div className="pg-controls">
         <fieldset className="choice">
@@ -132,6 +136,10 @@ export function ProgressScreen() {
         </ul>
         <p className="set-note">Cada serie efectiva cuenta 1 para el músculo principal del ejercicio y 0,5 para los secundarios. Objetivo orientativo: {WEEK_TARGET.min}-{WEEK_TARGET.max} series por músculo y semana.</p>
       </section>
+
+      <ExerciseChart profileId={profile.id} />
+
+      <AchievementList profile={profile} today={today} />
     </div>
   );
 }

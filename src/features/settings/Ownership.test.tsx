@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import type { Repository } from '../../data/repository';
 import { createSyncEngine } from '../../data/sync/engine';
@@ -60,7 +61,7 @@ describe('cada cuenta es una persona: ve lo de todos y cambia solo lo suyo', () 
     expect(screen.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Miguel');
     expect(screen.getAllByRole('textbox', { name: /nombre/i })).toHaveLength(1);
     expect(screen.getByText('Dani')).toBeInTheDocument();
-    expect(screen.getByText('Solo su cuenta puede cambiar su nombre, color y foto.')).toBeInTheDocument();
+    expect(screen.getByText('Solo su cuenta puede cambiar su nombre, color, foto y marco.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Color:/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Borrar mis entrenos…' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Importar copia')).toBeNull();
@@ -80,5 +81,21 @@ describe('cada cuenta es una persona: ve lo de todos y cambia solo lo suyo', () 
     expect(screen.getByText(/solo puede cambiarla su cuenta/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar series' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Borrar sesión' })).toBeNull();
+  });
+
+  it('reacciones: se ponen en el entreno del otro y el dueño ve quién ha reaccionado', async () => {
+    const { a, b, set } = await twoAccounts();
+    const view = a.wrap(<SessionDetail sessionId={set.sessionId} />);
+    const fire = screen.getByRole('button', { name: 'Fuego' });
+    expect(fire).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(fire);
+    expect(screen.getByRole('button', { name: 'Fuego, 1' })).toHaveAttribute('aria-pressed', 'true');
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    view.unmount();
+    b.wrap(<SessionDetail sessionId={set.sessionId} />);
+    expect(screen.getByRole('heading', { name: 'Reacciones' })).toBeInTheDocument();
+    expect(screen.getByText('Miguel')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Fuego/ })).toBeNull();
   });
 });

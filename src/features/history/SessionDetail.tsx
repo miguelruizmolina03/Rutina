@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getExercise, getVariant } from '../../domain/catalog';
 import { dayMeta } from '../../domain/freeDay';
+import { recordFlags } from '../../domain/records';
 import { replacedDay, sessionSummary, setsOfSession } from '../../domain/sessions';
 import type { SetLog } from '../../domain/types';
 import { useData, useStore } from '../../state/useApp';
@@ -12,6 +13,7 @@ import { toast } from '../../ui/toast';
 import { navigate, toHash } from '../../ui/useHashRoute';
 import { SetRow } from '../workout/SetRow';
 import { FigureTile } from '../../ui/FigureTile';
+import { Reactions } from './Reactions';
 
 export function SessionDetail({ sessionId }: { sessionId: string }) {
   const data = useData();
@@ -35,6 +37,8 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
   const byExercise = new Map<string, SetLog[]>();
   for (const x of sets) byExercise.set(x.exerciseId, [...(byExercise.get(x.exerciseId) ?? []), x]);
   const sum = sessionSummary(data, session.id);
+  const flags = recordFlags(data, session.profileId);
+  const records = sets.filter(x => flags.has(x.id)).length;
 
   function removeSet(x: SetLog) {
     const last = data.sets.filter(y => y.sessionId === sessionId).length === 1;
@@ -66,6 +70,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       <ul className="detail-stats" aria-label="Resumen">
         <li><strong className="mono">{sum.workingSets}</strong><span>Series efectivas</span></li>
         <li><strong className="mono">{fmtVolume(sum.volume)}<small> kg</small></strong><span>Volumen</span></li>
+        {records > 0 && <li className="stat-pr"><strong className="mono"><Icon name="trophy" />{records}</strong><span>{records === 1 ? 'Récord' : 'Récords'}</span></li>}
         {session.source === 'app' && (
           <li><strong className="mono">{session.finishedAt ? fmtDuration(session.startedAt, session.finishedAt, true) : 'En curso'}</strong><span>Duración</span></li>
         )}
@@ -114,6 +119,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                         onReps={reps => store.updateSet(x.id, { reps })}
                         onCheck={() => removeSet(x)}
                         onDelete={() => removeSet(x)}
+                        record={flags.get(x.id)}
                       />
                     ))}
                   </ol>
@@ -139,11 +145,16 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                     )}
                     <ol className="detail-sets">
                       {g.sets.map(x => (
-                        <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : undefined}>
+                        <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : flags.has(x.id) ? 'is-pr' : undefined}>
                           <span className="detail-type mono" aria-label={x.type === 'warmup' ? 'Calentamiento' : `Serie ${n + 1}`}>
                             {x.type === 'warmup' ? 'C' : ++n}
                           </span>
                           <span className="mono">{fmtSet(x)}</span>
+                          {flags.has(x.id) && (
+                            <span className="detail-pr" title={flags.get(x.id) === 'kg' ? 'Récord de peso' : 'Récord de 1RM estimado'}>
+                              <Icon name="trophy" /><span className="sr-only">{flags.get(x.id) === 'kg' ? 'Récord de peso' : 'Récord de 1RM estimado'}</span>
+                            </span>
+                          )}
                         </li>
                       ))}
                     </ol>
@@ -154,6 +165,8 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
           );
         })}
       </div>
+
+      <Reactions session={session} />
 
       {canEdit && (
         <button type="button" className="btn btn-ghost btn-danger" onClick={remove}>

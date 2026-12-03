@@ -18,6 +18,7 @@ export function isMine(c: Change, me: string, owners: ReadonlyMap<string, string
     case 'profiles': return c.row.id === me;
     case 'sessions': return c.row.profile_id === me;
     case 'set_logs': return owners.get(c.row.session_id) === me;
+    case 'reactions': return c.row.profile_id === me;
   }
 }
 

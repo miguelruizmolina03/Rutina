@@ -57,4 +57,21 @@ describe('dashboard de progreso', () => {
     expect(zone(/^Dorsal/)).toHaveAccessibleName('Dorsal: 16 series');
     expect(zone(/^Dorsal/)).toHaveClass('lv-1'); // 16 < 40 en 4 semanas
   });
+
+  it('racha, gráfica del último ejercicio entrenado y logros con lo que desbloquean', async () => {
+    setup();
+    const streak = screen.getByRole('region', { name: 'Racha' });
+    expect(within(streak).getByText('semana seguida').parentElement).toHaveTextContent('1semana seguida'); // la del 23 no es seguida
+    const chart = screen.getByRole('region', { name: 'Por ejercicio' });
+    expect(within(chart).getByRole('combobox', { name: 'Ejercicio' })).toHaveValue('jalon-pecho');
+    expect(within(chart).getByText('45 kg', { selector: '.ex-chart-value strong' })).toBeInTheDocument();
+    expect(within(chart).getByText('+5 kg desde el 23 nov')).toBeInTheDocument();
+    expect(within(chart).getByRole('img', { name: /Peso máximo por sesión: de 40 kg/ })).toBeInTheDocument();
+    await userEvent.click(within(chart).getByRole('radio', { name: 'Volumen' }));
+    expect(within(chart).getByText('5.400 kg', { selector: '.ex-chart-value strong' })).toBeInTheDocument();
+    const logros = screen.getByRole('region', { name: /Logros/ });
+    expect(logros.querySelector('.ach-item.is-done .ach-name')).toHaveTextContent('Primer entreno, conseguido');
+    expect(within(logros).getByText(/Desbloqueado: marco Aro/)).toBeInTheDocument();
+    expect(within(logros).getByText(/Desbloquea: color Esmeralda/)).toBeInTheDocument();
+  });
 });

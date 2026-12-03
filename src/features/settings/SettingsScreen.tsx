@@ -129,6 +129,17 @@ export function SettingsScreen({ today = new Date() }: { today?: Date }) {
         </ul>
       </section>
 
+      <section className="set-section" aria-labelledby="sec-workout">
+        <h2 id="sec-workout" className="section-title">Entreno</h2>
+        <label className="toggle-row">
+          <span className="toggle-text">
+            <strong>Temporizador de descanso</strong>
+            <span className="set-note">Empieza solo al guardar una serie, con el descanso de cada ejercicio. Vibra y suena al acabar. Solo en este móvil.</span>
+          </span>
+          <input type="checkbox" role="switch" className="switch" checked={!!data.restTimer} onChange={e => store.setRestTimer(e.target.checked)} />
+        </label>
+      </section>
+
       <section className="set-section" aria-labelledby="sec-theme">
         <h2 id="sec-theme" className="section-title">Tema</h2>
         <fieldset className="choice">

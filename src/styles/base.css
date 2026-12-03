@@ -94,7 +94,7 @@ html { scrollbar-color: var(--stroke-2) transparent; }
 .avatar {
   display: grid; place-items: center; flex: none;
   width: 32px; height: 32px; border-radius: 50%;
-  background: var(--person); color: var(--on-accent);
+  background: var(--person-fill, var(--person)); color: var(--person-on, var(--on-accent));
   font: 800 var(--t-sm)/1 var(--f-display);
   overflow: hidden;
 }
@@ -131,3 +131,7 @@ html { scrollbar-color: var(--stroke-2) transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }
+
+/* Barra de avance hacia un desbloqueo (Ajustes y Progreso). */
+.unlock-bar { flex-basis: 100%; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.unlock-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-ink); }

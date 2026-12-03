@@ -73,7 +73,7 @@ A partir de ahí cada serie se guarda al momento en el móvil y se sube en un pa
 ```
 Móvil ──(guarda al instante)──▶ localStorage
   │
-  └──(por detrás, cuando hay red)──▶ Supabase: spaces · space_members · profiles · sessions · set_logs
+  └──(por detrás, cuando hay red)──▶ Supabase: spaces · space_members · profiles · sessions · set_logs · reactions
 ```
 
 - **Espacio:** los datos pertenecen a un espacio y cada cuenta es miembro de uno. Las políticas RLS dejan leer a los miembros y escribir a cada uno solo lo suyo (`profiles.id` = id de la cuenta).
