@@ -33,7 +33,7 @@ Todo está en [`src/domain/catalog.ts`](src/domain/catalog.ts): días, ejercicio
 
 - Los **ids** de ejercicio y variante son estables: las series guardadas apuntan a ellos. Cambiar nombres, consejos u orden es seguro; cambiar un id que ya tiene series las deja huérfanas.
 - La primera variante de la lista es la de por defecto. Un ejercicio con una sola variante no muestra selector.
-- `fig` es una figura de [`src/domain/figures-data.js`](src/domain/figures-data.js).
+- `fig` es una figura de [`src/domain/figures-data.js`](src/domain/figures-data.js). Cada variante puede tener la suya (tercer valor de la lista de variantes, p. ej. `['supino', 'Agarre supino', 'jalon-supino']`); si no, usa la del ejercicio. La figura de la variante elegida se ve en la ficha, en la tarjeta del día, en el historial y en el resumen.
 - `isNew: true` muestra la etiqueta «Nuevo».
 
 ## Estructura

@@ -118,6 +118,7 @@ html { scrollbar-color: var(--stroke-2) transparent; }
 .eqs.w6 { stroke-width: 6; }
 .eqs.w7 { stroke-width: 7; }
 .pl { fill: var(--plate, var(--faint)); }
+.band { stroke: var(--plate, var(--faint)); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }

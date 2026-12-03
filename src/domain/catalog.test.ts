@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS, defaultVariant, getDay, getExercise, getVariant } from './catalog';
 import { FIGURE_KEYS, figureSvg } from './figures';
+import { allFigureKeys } from './figures-data.js';
 
 const exercises = DAYS.flatMap(d => d.exercises);
 
@@ -51,5 +52,16 @@ describe('catálogo', () => {
     expect(getVariant('dominadas', 'jalon-pecho.ancho')).toBeUndefined();
     const jalon = getExercise('jalon-pecho');
     expect(jalon && defaultVariant(jalon).id).toBe('jalon-pecho.ancho');
+  });
+
+  it('cada variante de un mismo ejercicio tiene su propia figura', () => {
+    for (const ex of exercises) {
+      const figs = ex.variants.map(v => v.fig);
+      expect(new Set(figs).size, ex.id).toBe(figs.length);
+    }
+  });
+
+  it('todas las figuras declaradas existen en los dibujos', () => {
+    expect([...allFigureKeys].sort()).toEqual([...FIGURE_KEYS].sort());
   });
 });

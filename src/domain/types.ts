@@ -3,7 +3,12 @@
 export type FigureKey =
   | 'jalon' | 'remo' | 'inclinado' | 'pressab' | 'prensa' | 'extension' | 'curl' | 'martillo'
   | 'frances' | 'polea' | 'militar' | 'laterales' | 'incl2' | 'pred' | 'tras' | 'press'
-  | 'aperturas' | 'remoalto' | 'dominadas' | 'rumano' | 'femoral' | 'gemelos';
+  | 'aperturas' | 'remoalto' | 'dominadas' | 'rumano' | 'femoral' | 'gemelos'
+  // Variantes
+  | 'jalon-neutro' | 'jalon-supino' | 'remo-barra' | 'inclinado-barra' | 'inclinado-smith' | 'prensa-horizontal'
+  | 'extension-uni' | 'pred-mancuerna' | 'pred-maquina' | 'tras-mancuerna' | 'polea-barra' | 'militar-maquina'
+  | 'militar-barra' | 'laterales-polea' | 'aperturas-polea' | 'aperturas-mancuernas' | 'remoalto-polea'
+  | 'dominadas-asistida' | 'dominadas-banda' | 'femoral-sentado' | 'gemelos-sentado' | 'gemelos-prensa';
 
 /** Calentamiento o efectiva. Las de calentamiento no cuentan para completar ni para el volumen. */
 export type SetType = 'warmup' | 'working';

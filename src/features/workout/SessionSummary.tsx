@@ -3,6 +3,7 @@ import { bestSet, compareWithPrevious, sessionSummary, setsFor, type Trend } fro
 import { useData, useStore } from '../../state/useApp';
 import { Icon, type IconName } from '../../ui/Icon';
 import { fmtSet, fmtVolume } from '../../ui/format';
+import { FigureTile } from '../../ui/FigureTile';
 
 const TREND: Record<Trend, { icon: IconName; text: string }> = {
   up: { icon: 'arrow-up', text: 'mejor que la última vez' },
@@ -35,6 +36,7 @@ export function SessionSummary({ sessionId, canReopen = true }: { sessionId: str
           const t = TREND[trend];
           return (
             <li key={exerciseId} className={`summary-row trend-${trend}`}>
+              {best ? <FigureTile exerciseId={exerciseId} variantId={best.variantId} /> : <span />}
               <span className="summary-name">
                 <span>{ex?.name ?? exerciseId}</span>
                 {variant && <span className="summary-variant">{variant}</span>}

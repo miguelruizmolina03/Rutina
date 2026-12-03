@@ -113,3 +113,17 @@ describe('editar una sesión del historial', () => {
     expect(store.getSnapshot().data.sets).toHaveLength(2);
   });
 });
+
+describe('variantes en el historial', () => {
+  it('una sesión con dos variantes del mismo ejercicio las muestra por separado, con su figura', () => {
+    const d = baseData();
+    const s = addSession(d, { dayId: 'miercoles', date: '2026-11-25' });
+    addSet(d, s, 'dominadas', 'dominadas.asistida', 'working', 30, 8);
+    addSet(d, s, 'dominadas', 'dominadas.banda', 'working', 0, 6);
+    setup(d, s.id);
+    const block = screen.getByRole('heading', { name: 'Dominadas' }).closest('section')!;
+    expect(within(block).getByText('Asistidas en máquina')).toBeInTheDocument();
+    expect(within(block).getByText('Con banda')).toBeInTheDocument();
+    expect(block.querySelectorAll('.fig-tile')).toHaveLength(2);
+  });
+});

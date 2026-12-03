@@ -6,6 +6,7 @@ import {
 } from '../../domain/sessions';
 import type { DayPlan, Exercise, SetDraft, SetLog } from '../../domain/types';
 import { useData, useStore } from '../../state/useApp';
+import { chooseVariant, chosenVariant } from '../../state/variantChoice';
 import { Figure } from '../../ui/Figure';
 import { Icon } from '../../ui/Icon';
 import { fmtDateShort, fmtRest, fmtSet, fmtTarget } from '../../ui/format';
@@ -140,7 +141,14 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
   const date = localDate(today);
   const session = findSession(data, profileId, day.id, date);
   const saved = session ? setsFor(data, session.id, ex.id) : [];
-  const [variantId, setVariantId] = useState(() => preferredVariant(data, profileId, ex, session?.id));
+  const [variantId, setVariantIdRaw] = useState(() => {
+    const chosen = chosenVariant(profileId, ex.id, date);
+    return chosen && ex.variants.some(v => v.id === chosen) ? chosen : preferredVariant(data, profileId, ex, session?.id);
+  });
+  const setVariantId = (id: string) => {
+    setVariantIdRaw(id);
+    chooseVariant(profileId, ex.id, id, date);
+  };
   const [message, setMessage] = useState('');
   const variant = getVariant(ex.id, variantId) ?? ex.variants[0]!;
   const last = lastPerformance(data, profileId, ex.id, variantId, date);

@@ -3,6 +3,7 @@ import { DAYS, getExercise } from '../../domain/catalog';
 import { bestSet, sessionsOf, setsFor } from '../../domain/sessions';
 import { useData } from '../../state/useApp';
 import { fmtDateShort, fmtSet } from '../../ui/format';
+import { FigureTile } from '../../ui/FigureTile';
 
 /* Últimas sesiones de un ejercicio, separadas por variante (los kilos de cada variante no son comparables). */
 export function ExerciseHistory({ profileId }: { profileId: string }) {
@@ -36,7 +37,10 @@ export function ExerciseHistory({ profileId }: { profileId: string }) {
         if (!list.length && ex.variants.length > 1) return null;
         return (
           <div key={v.id} className="exh-variant">
-            {ex.variants.length > 1 && <h3 className="exh-variant-name">{v.name}</h3>}
+            <div className="exh-variant-head">
+              <FigureTile exerciseId={ex.id} variantId={v.id} />
+              {ex.variants.length > 1 ? <h3 className="exh-variant-name">{v.name}</h3> : <h3 className="exh-variant-name">{ex.name}</h3>}
+            </div>
             {list.length === 0 ? (
               <p className="exh-empty">Todavía no hay series de este ejercicio.</p>
             ) : (

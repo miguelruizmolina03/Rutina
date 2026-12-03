@@ -281,6 +281,321 @@ const animated = {
   })
 };
 
+/* ---------- Variantes ----------
+   Una figura por cada forma distinta de hacer un ejercicio: cambia lo que de verdad cambia
+   (anchura y tipo de agarre, barra, mancuerna, máquina, polea, banda o postura). */
+// Banda elástica: polilínea de color que se estira y encoge con el movimiento.
+const aBand = ([a, b = a]) => `<polyline class="band" points="${a.join(' ')}">${av('points', a.join(' '), b.join(' '))}</polyline>`;
+const seatJalon = floor + R(42, 58, 36, 6) + R(40, 62, 40, 5);
+const legsSeated = [[[60, 58, 48, 66, 48, 82]], [[60, 58, 72, 66, 72, 82]]];
+
+const variants = {
+  /* ---- Jalón ---- */
+  // Agarre neutro estrecho: asa en V, manos juntas, la baja hasta la barbilla.
+  'jalon-neutro': afig({
+    head: [[60, 20]],
+    front: [
+      [[60, 30, 60, 58]],
+      [[60, 32, 49, 20, 56, 6], [60, 32, 47, 46, 56, 33]],
+      [[60, 32, 71, 20, 64, 6], [60, 32, 73, 46, 64, 33]],
+      ...legsSeated
+    ],
+    eq: seatJalon,
+    move: aL([60, 0, 60, 2], [60, 0, 60, 29]),
+    over: aR('pl', [52, 2], [52, 29], 16, 5)
+  }),
+  // Agarre supino: barra recta a la anchura de los hombros, codos hacia delante y abajo.
+  'jalon-supino': afig({
+    head: [[60, 20]],
+    front: [
+      [[60, 30, 60, 58]],
+      [[60, 32, 50, 26, 46, 13], [60, 32, 49, 48, 46, 32]],
+      [[60, 32, 70, 26, 74, 13], [60, 32, 71, 48, 74, 32]],
+      ...legsSeated
+    ],
+    eq: seatJalon,
+    move: aL([60, 2, 60, 10], [60, 2, 60, 29]),
+    over: aR('pl', [36, 10], [36, 29], 48, 5)
+  }),
+
+  /* ---- Remo bajo ---- */
+  // Barra ancha: codos más abiertos y altos; la barra se ve de canto.
+  'remo-barra': afig({
+    head: [[50, 30], [55, 31]],
+    front: [
+      [[40, 66, 47, 39], [40, 66, 52, 40]],
+      [[47, 41, 31, 42, 52, 48], [52, 42, 64, 46, 78, 48]],
+      [[40, 66, 62, 56, 84, 62]]
+    ],
+    eq: floor + R(16, 68, 44, 6) + L(26, 74, 26, 84) + L(52, 74, 52, 84) + R(86, 46, 5, 26),
+    move: aL([54, 48, 112, 52], [80, 48, 112, 52]),
+    over: aR('pl', [51, 40], [77, 40], 5, 16)
+  }),
+
+  /* ---- Press inclinado ---- */
+  // Barra: un disco a la vista, la barra baja al pecho.
+  'inclinado-barra': afig({
+    head: [[30, 36]],
+    front: [
+      [[56, 62, 38, 44]],
+      [[38, 44, 38, 30, 44, 16], [38, 44, 36, 56, 50, 42]]
+    ],
+    back: [[[38, 44, 46, 32, 46, 16], [38, 44, 40, 57, 52, 42]]],
+    eq: floor + BAR(62, 68, 26, 40) + L(52, 64, 52, 84) + L(36, 50, 40, 84),
+    over: aC('pl', [45, 16], [51, 42], 10) + `<line class="eqs w6" x1="20" y1="16" x2="70" y2="16"><animate attributeName="y1" values="16;42;42;16" ${T}/><animate attributeName="y2" values="16;42;42;16" ${T}/><animate attributeName="x1" values="20;26;26;20" ${T}/><animate attributeName="x2" values="70;76;76;70" ${T}/></line>`
+  }),
+  // Máquina Smith: la barra va guiada por dos raíles y baja en vertical.
+  'inclinado-smith': afig({
+    head: [[30, 36]],
+    front: [
+      [[56, 62, 38, 44]],
+      [[38, 44, 42, 30, 46, 16], [38, 44, 36, 54, 46, 40]]
+    ],
+    back: [[[38, 44, 48, 30, 48, 16], [38, 44, 40, 54, 48, 40]]],
+    eq: floor + L(40, 2, 40, 84) + L(54, 2, 54, 84) + BAR(62, 68, 26, 40) + L(52, 64, 52, 84) + L(36, 50, 40, 84),
+    over: aR('pl', [30, 13], [30, 37], 34, 5)
+  }),
+
+  /* ---- Prensa ---- */
+  // Horizontal: sentado recto, la plataforma se aleja en horizontal.
+  'prensa-horizontal': afig({
+    head: [[26, 30]],
+    front: [
+      [[34, 62, 28, 40]],
+      [[29, 43, 36, 56, 40, 64]],
+      [[34, 62, 50, 46, 64, 60], [34, 62, 58, 56, 82, 60]]
+    ],
+    back: [[[34, 62, 52, 50, 66, 64], [34, 62, 58, 60, 82, 64]]],
+    eq: floor + BAR(18, 28, 24, 66) + R(20, 64, 26, 6) + L(30, 70, 30, 84) + L(100, 40, 112, 40) + L(106, 40, 106, 84),
+    move: aL([68, 44, 68, 76], [86, 44, 86, 76], true) + aL([68, 60, 106, 60], [86, 60, 106, 60])
+  }),
+
+  /* ---- Extensión de cuádriceps ---- */
+  // Unilateral: una pierna sube y la otra se queda abajo.
+  'extension-uni': afig({
+    head: [[45, 20]],
+    front: [
+      [[45, 30, 45, 58]],
+      [[45, 32, 48, 46, 54, 58]],
+      [[45, 58, 66, 58, 88, 50], [45, 58, 66, 58, 68, 80]]
+    ],
+    back: [[[45, 58, 64, 60, 64, 82]]],
+    eq: floor + R(36, 60, 36, 6) + BAR(36, 24, 36, 64) + L(52, 66, 52, 84),
+    move: aL([66, 60, 88, 54], [66, 60, 70, 78]),
+    over: aC('pl', [90, 54], [72, 80], 5)
+  }),
+
+  /* ---- Curl en predicador ---- */
+  // Con mancuerna: una mano, la mancuerna en vertical.
+  'pred-mancuerna': afig({
+    head: [[52, 20]],
+    front: [
+      [[44, 60, 50, 30]],
+      [[50, 32, 66, 52, 82, 68], [50, 32, 66, 52, 72, 30]],
+      [[44, 60, 64, 62, 64, 82]]
+    ],
+    eq: floor + R(32, 62, 26, 6) + L(44, 68, 44, 84) + `<line class="eqs w7" x1="54" y1="40" x2="76" y2="58"/>` + L(70, 58, 70, 84),
+    over: aR('pl', [79, 60], [69, 18], 6, 18)
+  }),
+  // En máquina: el brazo de palanca gira sobre un eje a la altura del codo.
+  'pred-maquina': afig({
+    head: [[52, 20]],
+    front: [
+      [[44, 60, 50, 30]],
+      [[50, 32, 66, 52, 82, 68], [50, 32, 66, 52, 72, 30]],
+      [[44, 60, 64, 62, 64, 82]]
+    ],
+    eq: floor + R(32, 62, 26, 6) + L(44, 68, 44, 84) + `<line class="eqs w7" x1="54" y1="40" x2="76" y2="58"/>` + L(70, 58, 70, 84) + PL(68, 54, 4),
+    move: aL([68, 54, 86, 72], [68, 54, 74, 26], true),
+    over: aR('pl', [76, 65], [66, 27], 12, 6)
+  }),
+
+  /* ---- Extensión tras nuca ---- */
+  // Con mancuerna: sentado y de perfil, el codo apunta arriba y la mancuerna baja por detrás de la cabeza.
+  'tras-mancuerna': afig({
+    head: [[56, 32]],
+    front: [
+      [[56, 42, 58, 66]],
+      [[57, 44, 64, 20, 46, 22], [57, 44, 64, 20, 68, 2]],
+      [[58, 66, 76, 66, 76, 84]]
+    ],
+    back: [[[57, 44, 62, 20, 44, 22], [57, 44, 62, 20, 66, 2]]],
+    eq: floor + R(44, 66, 30, 6) + L(50, 72, 50, 84) + L(70, 72, 70, 84),
+    over: aC('pl', [44, 20], [68, 4], 6)
+  }),
+
+  /* ---- Extensión en polea ---- */
+  // Con barra: asa recta en lugar de cuerda.
+  'polea-barra': afig({
+    head: [[55, 16]],
+    front: [
+      [[55, 26, 58, 54]],
+      [[56, 28, 60, 44, 64, 62], [56, 28, 60, 44, 74, 38]],
+      [[58, 54, 56, 68, 54, 82]],
+      [[58, 54, 62, 68, 64, 82]]
+    ],
+    eq: floor + R(88, 2, 6, 82),
+    move: aL([66, 60, 86, 8], [76, 36, 86, 8]),
+    over: aR('pl', [56, 60], [66, 36], 16, 4)
+  }),
+
+  /* ---- Press militar ---- */
+  // En máquina: asas guiadas por un bastidor.
+  'militar-maquina': afig({
+    head: [[60, 22]],
+    front: [
+      [[60, 32, 60, 58]],
+      [[60, 33, 42, 34, 42, 14], [60, 33, 42, 44, 40, 28]],
+      [[60, 33, 78, 34, 78, 14], [60, 33, 78, 44, 80, 28]],
+      [[60, 58, 50, 66, 50, 82]],
+      [[60, 58, 70, 66, 70, 82]]
+    ],
+    eq: floor + R(46, 58, 28, 6) + L(30, 2, 30, 84) + L(90, 2, 90, 84) + BAR(46, 30, 46, 58),
+    over: aR('pl', [30, 12], [30, 26], 16, 5) + aR('pl', [74, 12], [74, 26], 16, 5)
+  }),
+  // Con barra: barra larga por delante, baja hasta la clavícula.
+  'militar-barra': afig({
+    head: [[60, 22]],
+    front: [
+      [[60, 32, 60, 58]],
+      [[60, 33, 44, 32, 44, 12], [60, 33, 42, 44, 44, 36]],
+      [[60, 33, 76, 32, 76, 12], [60, 33, 78, 44, 76, 36]],
+      [[60, 58, 50, 66, 50, 82]],
+      [[60, 58, 70, 66, 70, 82]]
+    ],
+    eq: floor + R(46, 58, 28, 6),
+    over: aR('pl', [24, 9], [24, 33], 72, 5)
+  }),
+
+  /* ---- Elevaciones laterales ---- */
+  // En polea: un brazo, el cable sale de la polea baja del lado contrario.
+  'laterales-polea': afig({
+    head: [[60, 16]],
+    front: [
+      [[60, 26, 60, 54]],
+      [[60, 28, 54, 42, 52, 56]],
+      [[60, 28, 78, 34, 96, 34], [60, 28, 66, 42, 68, 56]],
+      [[60, 54, 56, 68, 54, 82]],
+      [[60, 54, 64, 68, 66, 82]]
+    ],
+    eq: floor + R(6, 2, 6, 82),
+    move: aL([12, 80, 96, 34], [12, 80, 68, 56]),
+    over: aC('pl', [96, 34], [68, 56], 4)
+  }),
+
+  /* ---- Aperturas ---- */
+  // En polea: de pie entre dos poleas altas, las manos se juntan por delante.
+  'aperturas-polea': afig({
+    head: [[60, 16]],
+    front: [
+      [[60, 26, 60, 54]],
+      [[60, 28, 40, 30, 24, 38], [60, 28, 50, 40, 56, 52]],
+      [[60, 28, 80, 30, 96, 38], [60, 28, 70, 40, 64, 52]],
+      [[60, 54, 56, 68, 54, 82]],
+      [[60, 54, 64, 68, 66, 82]]
+    ],
+    eq: floor + R(2, 2, 6, 82) + R(112, 2, 6, 82),
+    move: aL([8, 6, 24, 38], [8, 6, 56, 52]) + aL([112, 6, 96, 38], [112, 6, 64, 52]),
+    over: aC('pl', [24, 38], [56, 52], 4) + aC('pl', [96, 38], [64, 52], 4)
+  }),
+  // Con mancuernas: tumbado en banco plano, los brazos bajan abiertos y suben.
+  'aperturas-mancuernas': afig({
+    head: [[24, 50]],
+    front: [
+      [[32, 54, 64, 54]],
+      [[40, 54, 40, 38, 40, 22], [40, 54, 48, 64, 56, 70]],
+      [[64, 54, 78, 46, 82, 82]]
+    ],
+    back: [[[64, 54, 74, 50, 74, 82]]],
+    eq: floor + R(18, 58, 56, 6) + L(26, 64, 26, 84) + L(66, 64, 66, 84),
+    over: aR('pl', [31, 19], [47, 67], 18, 6)
+  }),
+
+  /* ---- Remo para espalda alta ---- */
+  // En polea: de pie, tira de la cuerda hacia la cara con los codos altos.
+  'remoalto-polea': afig({
+    head: [[40, 18], [38, 18]],
+    front: [
+      [[40, 28, 42, 54], [38, 28, 42, 54]],
+      [[40, 30, 26, 24, 44, 22], [38, 30, 58, 28, 76, 28]],
+      [[42, 54, 38, 68, 36, 82]],
+      [[42, 54, 48, 68, 50, 82]]
+    ],
+    eq: floor + R(106, 2, 6, 82),
+    move: aL([46, 22, 106, 16], [78, 28, 106, 16]),
+    over: aR('pl', [43, 15], [75, 21], 5, 14)
+  }),
+
+  /* ---- Dominadas ---- */
+  // Asistidas en máquina: de rodillas en una plataforma que empuja hacia arriba.
+  'dominadas-asistida': afig({
+    head: [[60, 26], [60, 15]],
+    front: [
+      [[60, 36, 60, 60], [60, 25, 60, 49]],
+      [[60, 37, 48, 24, 38, 10], [60, 26, 40, 26, 38, 10]],
+      [[60, 37, 72, 24, 82, 10], [60, 26, 80, 26, 82, 10]],
+      [[60, 60, 52, 72, 66, 74], [60, 49, 52, 61, 66, 63]]
+    ],
+    eq: L(4, 4, 4, 84) + L(116, 4, 116, 84) + floor,
+    move: aR('eq', [46, 75], [46, 64], 28, 5) + aL([60, 80, 60, 84], [60, 69, 60, 84], true),
+    over: `<rect class="pl" x="10" y="6" width="100" height="5"/>`
+  }),
+  // Con banda: la goma va de la barra a los pies y se estira al bajar.
+  'dominadas-banda': afig({
+    head: [[60, 26], [60, 15]],
+    front: [
+      [[60, 36, 60, 62], [60, 25, 60, 51]],
+      [[60, 37, 48, 24, 38, 10], [60, 26, 40, 26, 38, 10]],
+      [[60, 37, 72, 24, 82, 10], [60, 26, 80, 26, 82, 10]],
+      [[60, 62, 56, 74, 60, 84], [60, 51, 56, 63, 60, 73]],
+      [[60, 62, 64, 74, 68, 82], [60, 51, 64, 63, 68, 71]]
+    ],
+    eq: L(4, 4, 4, 84) + L(116, 4, 116, 84),
+    over: `<rect class="pl" x="10" y="6" width="100" height="5"/>` + aBand([[52, 10, 64, 86, 68, 10], [52, 10, 64, 75, 68, 10]])
+  }),
+
+  /* ---- Curl femoral ---- */
+  // Sentado: las piernas estiradas bajan por debajo del asiento.
+  'femoral-sentado': afig({
+    head: [[34, 22]],
+    front: [
+      [[38, 32, 42, 58]],
+      [[39, 36, 48, 48, 56, 50]],
+      [[42, 58, 66, 56, 90, 52], [42, 58, 66, 56, 62, 80]]
+    ],
+    eq: floor + R(30, 58, 40, 6) + BAR(28, 24, 32, 58) + L(44, 64, 44, 84) + R(52, 46, 22, 5),
+    move: aL([66, 58, 88, 56], [66, 58, 64, 78]),
+    over: aC('pl', [90, 48], [66, 82], 5)
+  }),
+
+  /* ---- Gemelos ---- */
+  // Sentado: almohadilla sobre las rodillas, los talones suben.
+  'gemelos-sentado': afig({
+    head: [[46, 22], [46, 18]],
+    front: [
+      [[48, 32, 50, 58], [48, 28, 50, 54]],
+      [[49, 36, 60, 48, 70, 50], [49, 32, 60, 44, 70, 46]],
+      [[50, 58, 72, 56, 72, 76, 80, 79], [50, 54, 72, 50, 73, 71, 82, 77]]
+    ],
+    eq: floor + R(38, 58, 26, 6) + L(42, 64, 42, 84) + R(70, 79, 18, 5) + L(84, 30, 84, 84),
+    over: aR('pl', [62, 46], [62, 40], 22, 6)
+  }),
+  // En prensa: piernas estiradas, solo los tobillos empujan la plataforma.
+  'gemelos-prensa': afig({
+    head: [[16, 44]],
+    front: [
+      [[40, 64, 24, 51]],
+      [[24, 51, 36, 58, 44, 66]],
+      [[40, 64, 60, 52, 78, 44, 82, 38], [40, 64, 60, 52, 78, 44, 86, 34]]
+    ],
+    back: [[[40, 64, 61, 54, 79, 48, 83, 42], [40, 64, 61, 54, 79, 48, 87, 38]]],
+    eq: floor + BAR(10, 40, 44, 70) + L(30, 62, 30, 84) + L(82, 56, 112, 16),
+    move: aL([86, 28, 80, 56], [92, 24, 86, 52], true)
+  })
+};
+Object.assign(animated, variants);
+
 export const figure = key => animated[key] || figures[key] || '';
 export const isAnimated = key => Object.prototype.hasOwnProperty.call(animated, key);
 export const figureKeys = Object.keys(figures);
+export const allFigureKeys = [...new Set([...Object.keys(figures), ...Object.keys(animated)])];

@@ -68,3 +68,10 @@
 .detail-tools { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .detail-edit { margin-top: 10px; }
 .add-set { margin-top: 8px; border-style: dashed; }
+
+.detail-head { display: flex; align-items: center; gap: 12px; }
+.detail-group { margin-top: 10px; }
+.detail-group-head { display: flex; align-items: center; gap: 10px; }
+.detail-group-head .detail-variant { font-weight: 700; color: var(--text); }
+.detail-group .detail-sets { margin-top: 6px; }
+.exh-variant-head { display: flex; align-items: center; gap: 10px; }

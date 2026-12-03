@@ -1,0 +1,7 @@
+.fig-tile {
+  display: grid; place-items: center; flex: none; aspect-ratio: 1;
+  border-radius: 12px; padding: 4px;
+  background: color-mix(in oklab, var(--plate, var(--faint)) 16%, var(--surface));
+}
+.fig-sm { width: 44px; }
+.fig-md { width: 56px; }

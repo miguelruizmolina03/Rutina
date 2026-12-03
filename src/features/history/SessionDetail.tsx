@@ -8,6 +8,7 @@ import { fmtDateLong, fmtDuration, fmtSet, fmtVolume } from '../../ui/format';
 import { toast } from '../../ui/toast';
 import { navigate, toHash } from '../../ui/useHashRoute';
 import { SetRow } from '../workout/SetRow';
+import { FigureTile } from '../../ui/FigureTile';
 
 export function SessionDetail({ sessionId }: { sessionId: string }) {
   const data = useData();
@@ -71,13 +72,19 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       <div className="detail-blocks">
         {[...byExercise.entries()].map(([exerciseId, list]) => {
           const ex = getExercise(exerciseId);
-          const variants = [...new Set(list.map(x => x.variantId))]
-            .map(v => getVariant(exerciseId, v)?.name).filter(Boolean);
+          const multi = !!ex && ex.variants.length > 1;
+          // Una fila por variante: lo que se ve es lo que se hizo (nombre y figura).
+          const groups = [...new Set(list.map(x => x.variantId))].map(variantId => ({ variantId, sets: list.filter(x => x.variantId === variantId) }));
           let n = 0;
           return (
             <section key={exerciseId} className="detail-block card">
-              <h2 className="detail-name">{ex?.name ?? exerciseId}</h2>
-              {ex && ex.variants.length > 1 && <p className="detail-variant">{variants.join(', ')}</p>}
+              <div className="detail-head">
+                {groups.length === 1 && <FigureTile exerciseId={exerciseId} variantId={groups[0]!.variantId} size="md" />}
+                <div>
+                  <h2 className="detail-name">{ex?.name ?? exerciseId}</h2>
+                  {multi && groups.length === 1 && <p className="detail-variant">{getVariant(exerciseId, groups[0]!.variantId)?.name}</p>}
+                </div>
+              </div>
               {editing ? (
                 <>
                   <ol className="set-table detail-edit" aria-label={`Series de ${ex?.name ?? exerciseId}`}>
@@ -89,6 +96,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                         kg={x.kg}
                         reps={x.reps}
                         saved
+                        variantTag={multi && groups.length > 1 ? getVariant(exerciseId, x.variantId)?.name : undefined}
                         onToggleType={() => store.updateSet(x.id, { type: x.type === 'warmup' ? 'working' : 'warmup' })}
                         onKg={kg => store.updateSet(x.id, { kg })}
                         onReps={reps => store.updateSet(x.id, { reps })}
@@ -109,16 +117,26 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                   </button>
                 </>
               ) : (
-                <ol className="detail-sets">
-                  {list.map(x => (
-                    <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : undefined}>
-                      <span className="detail-type mono" aria-label={x.type === 'warmup' ? 'Calentamiento' : `Serie ${n + 1}`}>
-                        {x.type === 'warmup' ? 'C' : ++n}
-                      </span>
-                      <span className="mono">{fmtSet(x)}</span>
-                    </li>
-                  ))}
-                </ol>
+                groups.map(g => (
+                  <div key={g.variantId} className="detail-group">
+                    {groups.length > 1 && (
+                      <div className="detail-group-head">
+                        <FigureTile exerciseId={exerciseId} variantId={g.variantId} />
+                        <span className="detail-variant">{getVariant(exerciseId, g.variantId)?.name ?? g.variantId}</span>
+                      </div>
+                    )}
+                    <ol className="detail-sets">
+                      {g.sets.map(x => (
+                        <li key={x.id} className={x.type === 'warmup' ? 'is-warmup' : undefined}>
+                          <span className="detail-type mono" aria-label={x.type === 'warmup' ? 'Calentamiento' : `Serie ${n + 1}`}>
+                            {x.type === 'warmup' ? 'C' : ++n}
+                          </span>
+                          <span className="mono">{fmtSet(x)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))
               )}
             </section>
           );

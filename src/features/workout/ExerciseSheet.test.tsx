@@ -9,6 +9,8 @@ import { createStore } from '../../state/store';
 import { StoreContext } from '../../state/useApp';
 import { ExerciseSheet } from './ExerciseSheet';
 import { Toaster } from '../../ui/Toaster';
+import { figureSvg } from '../../domain/figures';
+import { chosenVariant } from '../../state/variantChoice';
 
 const TODAY = new Date(2026, 11, 2, 18, 0);
 
@@ -104,5 +106,19 @@ describe('ExerciseSheet', () => {
     // El aviso más reciente (los de otras pruebas pueden seguir en la lista global de avisos).
     await userEvent.click(screen.getAllByRole('button', { name: 'Deshacer' }).at(-1)!);
     expect(rows()).toHaveLength(4);
+  });
+
+  it('al cambiar de agarre cambia la figura y se recuerda la elección de hoy', async () => {
+    const { container } = { container: document.body };
+    setup('jalon-pecho');
+    const fig = () => container.querySelector('.sheet-fig .fig')!.innerHTML;
+    // Se compara tras pasar por el DOM, que reescribe las etiquetas autocerradas.
+    const html = (key: Parameters<typeof figureSvg>[0]) => { const d = document.createElement('div'); d.innerHTML = figureSvg(key); return d.innerHTML; };
+    expect(fig()).toBe(html('jalon'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Agarre supino' }));
+    expect(fig()).toBe(html('jalon-supino'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Agarre neutro estrecho' }));
+    expect(fig()).toBe(html('jalon-neutro'));
+    expect(chosenVariant(P1, 'jalon-pecho', '2026-12-02')).toBe('jalon-pecho.neutro');
   });
 });
