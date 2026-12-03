@@ -1,8 +1,10 @@
-# Rutina
+# Sube
 
-App de entreno para dos personas: rutina de 3 días, variantes de cada ejercicio, series de calentamiento y efectivas con su peso y repeticiones, e historial de sesiones. Publicada en GitHub Pages: <https://miguelruizmolina03.github.io/Rutina/>.
+**Sube** (repo `Rutina`) es una app de entreno para dos personas: rutina de 3 días, variantes de cada ejercicio, series de calentamiento y efectivas con su peso y repeticiones, e historial de sesiones. Publicada en GitHub Pages: <https://miguelruizmolina03.github.io/Rutina/>.
 
 ## Qué hace
+
+- **Marca y entrada:** logotipo de tres discos que crecen (los colores de Lunes, Martes y Miércoles) con el punto lima. Al abrir la app, una animación de 1,6 s hecha con Motion (`src/ui/Intro.tsx`, en un trozo aparte); un toque la salta y no se muestra con «reducir movimiento».
 
 - **Entreno:** el día de hoy a la vista (o el que toque en la rotación). Cada ejercicio muestra la variante, el objetivo, lo que hiciste la última vez y cuántas series efectivas llevas.
 - **Quitar ejercicios de hoy:** en Lunes, Martes o Miércoles, «Editar ejercicios de hoy» quita los que no vayas a hacer en ese entreno (mientras no esté terminado y no tengan series). Solo vale para hoy: la próxima vez la rutina vuelve completa. Se guarda en el móvil (`rutina:quitados`).

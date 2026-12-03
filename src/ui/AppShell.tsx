@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Plate } from '../domain/types';
 import { useSnapshot, useStore } from '../state/useApp';
 import { Icon, type IconName } from './Icon';
+import { Brand, BRAND_NAME } from './Brand';
 import { Toaster } from './Toaster';
 import { toHash, type Route } from './useHashRoute';
 import './AppShell.css';
@@ -85,16 +86,14 @@ export function AppShell({ route, plate, children }: { route: Route; plate?: Pla
       <div className={`ambient${plate ? ` plate-${plate}` : ''}`} aria-hidden="true" />
       <a className="skip" href="#contenido">Saltar al contenido</a>
       <aside className="side">
-        <a className="brand" href={toHash({ tab: 'entreno' })}>
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Rutina</span>
+        <a className="brand" href={toHash({ tab: 'entreno' })} aria-label={`${BRAND_NAME}, inicio`}>
+          <Brand />
         </a>
         <Nav route={route} className="side-nav" />
       </aside>
       <header className="topbar">
-        <a className="brand brand-top" href={toHash({ tab: 'entreno' })}>
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Rutina</span>
+        <a className="brand brand-top" href={toHash({ tab: 'entreno' })} aria-label={`${BRAND_NAME}, inicio`}>
+          <Brand />
         </a>
         <PersonSwitch />
       </header>

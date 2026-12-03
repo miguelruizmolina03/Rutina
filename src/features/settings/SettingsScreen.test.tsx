@@ -68,7 +68,7 @@ describe('SettingsScreen', () => {
     const store = setup();
     const before = store.getSnapshot().data;
     await upload('{"hola": 1}');
-    expect(await screen.findByRole('alert')).toHaveTextContent('no es una copia de Rutina');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no es una copia de Sube');
     expect(store.getSnapshot().data).toBe(before);
   });
 

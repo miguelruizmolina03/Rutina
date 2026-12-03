@@ -14,7 +14,7 @@ export function importJson(text: string): ImportResult {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return { ok: false, error: 'El archivo no es un JSON válido.' }; }
   const r = parseAppData(raw);
-  if (!r.ok) return { ok: false, error: 'El archivo no es una copia de Rutina o es de otra versión.' };
+  if (!r.ok) return { ok: false, error: 'El archivo no es una copia de Sube o es de otra versión.' };
   return {
     ok: true,
     data: r.data,

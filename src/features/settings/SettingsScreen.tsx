@@ -173,7 +173,7 @@ export function SettingsScreen({ today = new Date() }: { today?: Date }) {
 
       <DataSection today={today} />
 
-      <p className="set-footer">Rutina {__APP_VERSION__}</p>
+      <p className="set-footer">Sube {__APP_VERSION__}</p>
     </div>
   );
 }

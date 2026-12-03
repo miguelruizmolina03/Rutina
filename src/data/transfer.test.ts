@@ -23,6 +23,6 @@ describe('exportar e importar', () => {
   it('rechaza otro esquema', () => {
     const r = importJson(JSON.stringify({ hola: 1 }));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toMatch(/copia de Rutina/);
+    if (!r.ok) expect(r.error).toMatch(/copia de Sube/);
   });
 });

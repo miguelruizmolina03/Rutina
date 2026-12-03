@@ -1,4 +1,4 @@
-# Design System: Rutina v3
+# Design System: Sube (Rutina v3)
 
 ## 1. Ambiente
 
@@ -9,6 +9,12 @@ App de entreno que se usa entre series, con una mano. Modo **Operate**: lo prime
 - **Movimiento 3/10:** solo para estado y continuidad (hoja que sube, botón que se hunde, fila que se tiñe al guardar).
 
 **Tema:** claro y oscuro. Por defecto sigue al sistema; en Ajustes se fija con `data-theme` en `<html>`. `public/theme-boot.js` lo aplica antes de pintar.
+
+## 1b. Marca
+
+- **Nombre:** «Sube», en minúsculas en el logotipo (Cabinet Grotesk 800, tracking `-0.04em`).
+- **Símbolo:** barra en el color del texto, tres discos que crecen de izquierda a derecha en `--plate-r`, `--plate-b` y `--plate-y`, y un punto `--accent` al final (`src/ui/Brand.tsx`). Favicon: el símbolo sobre baldosa oscura.
+- **Entrada animada** (`src/ui/Intro.tsx`, Motion): la barra se dibuja (420 ms), los discos suben con un muelle suave escalonado 90 ms, aparece el punto y entra «sube» letra a letra; sale con un fundido de 320 ms a los 1,65 s. Un toque o una tecla la saltan; con `prefers-reduced-motion` no existe.
 
 ## 2. Paleta y roles
 

@@ -1,0 +1,8 @@
+.intro-lockup { display: flex; align-items: center; gap: 18px; color: var(--text); }
+.intro-mark { width: 92px; height: auto; overflow: visible; }
+.intro-word { display: inline-flex; font: 800 4.5rem/1 var(--f-display); letter-spacing: -.05em; overflow: hidden; padding-bottom: .08em; }
+.intro-letter { display: inline-block; }
+@media (max-width: 420px) {
+  .intro-mark { width: 72px; }
+  .intro-word { font-size: 3.5rem; }
+}

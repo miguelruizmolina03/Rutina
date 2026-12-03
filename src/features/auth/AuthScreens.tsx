@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { SyncEngine, SyncStatus } from '../../data/sync/engine';
 import { Icon } from '../../ui/Icon';
+import { Brand, BrandMark, BRAND_NAME } from '../../ui/Brand';
 import { Choice } from './Choice';
 import { JoinForm } from './JoinForm';
 import { recoveryRedirect } from './session';
@@ -14,9 +15,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="auth" id="contenido">
       <div className="auth-card card">
-        <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Rutina</span>
+        <div className="auth-brand" aria-label={BRAND_NAME} role="img">
+          <Brand />
         </div>
         <h1 className="auth-title">{title}</h1>
         {children}
@@ -26,7 +26,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Splash() {
-  return <div className="auth-loading" role="status"><span className="brand-mark" aria-hidden="true" />Cargando…</div>;
+  return <div className="auth-loading" role="status"><BrandMark />Cargando…</div>;
 }
 
 export function LoginScreen({ engine, status }: { engine: SyncEngine; status: SyncStatus }) {
