@@ -46,7 +46,7 @@ Alojadas en `public/fonts/`. Escala fija en rem (`--t-xs` 13 px … `--t-3xl` 44
 ## 4. Componentes
 
 - **Radios:** tarjetas 20 px, piezas internas 14 px, filas de series 16 px, botones y chips en píldora, discos en círculo.
-- **Estructura:** barra superior con marca y selector de persona (móvil y tableta); pestañas inferiores Entreno · Historial · Ajustes (< 1024 px); barra lateral de 248 px (≥ 1024 px). Solo las barras fijas llevan `backdrop-filter`.
+- **Estructura:** barra superior con marca y selector de persona (móvil y tableta); pestañas inferiores Entreno · Progreso · Historial · Ajustes (< 1024 px); barra lateral de 248 px (≥ 1024 px). Solo las barras fijas llevan `backdrop-filter`.
 - **Semana:** tira de 7 días (lunes a domingo) con letra, número, tipo (rutina con su color, «Libre» en `--plate-g` o «—») y marca: hecho (check), bloqueado (candado) o `hechos/total`. Hoy seleccionado, en lima; los pasados, atenuados. El estado del día dice «Bloqueado» o «Próximamente» cuando no es hoy.
 - **Tarjeta de ejercicio:** enlace completo. Figura en baldosa teñida del día, nombre, variante y objetivo, «Última vez», y a la derecha `2/4` con marcas o un check lima al completar.
 - **Ficha del ejercicio:** `<dialog>` modal; hoja inferior en móvil, panel derecho de 480 px en escritorio. Variante como radios en píldora, «Última vez», tabla de series, añadir calentamiento o serie, anterior y siguiente.

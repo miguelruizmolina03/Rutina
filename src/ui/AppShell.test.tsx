@@ -23,7 +23,7 @@ describe('AppShell', () => {
     setup();
     const nav = screen.getAllByRole('navigation', { name: 'Secciones' })[0]!;
     const links = within(nav).getAllByRole('link');
-    expect(links.map(l => l.textContent)).toEqual(['Entreno', 'Historial', 'Progreso', 'Ajustes']);
+    expect(links.map(l => l.textContent)).toEqual(['Entreno', 'Progreso', 'Historial', 'Ajustes']);
     expect(within(nav).getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Entreno' })).not.toHaveAttribute('aria-current');
   });

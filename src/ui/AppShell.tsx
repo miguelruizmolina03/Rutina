@@ -10,8 +10,8 @@ import './AppShell.css';
 
 const TABS: Array<{ tab: Route['tab']; label: string; icon: IconName }> = [
   { tab: 'entreno', label: 'Entreno', icon: 'barbell' },
-  { tab: 'historial', label: 'Historial', icon: 'clock-counter-clockwise' },
   { tab: 'progreso', label: 'Progreso', icon: 'chart-bar' },
+  { tab: 'historial', label: 'Historial', icon: 'clock-counter-clockwise' },
   { tab: 'ajustes', label: 'Ajustes', icon: 'gear-six' },
 ];
 
