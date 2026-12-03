@@ -1,22 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Repository } from '../../data/repository';
 import { addSession, addSet, baseData, P1 } from '../../domain/fixtures';
 import { localDate } from '../../domain/sessions';
 import type { AppData } from '../../domain/types';
-import { freeDayExercises } from '../../state/freeDay';
+import { freeDates, freeDayExercises } from '../../state/freeDay';
 import { createStore } from '../../state/store';
 import { StoreContext } from '../../state/useApp';
 import { HistoryScreen } from '../history/HistoryScreen';
 import { WorkoutScreen } from './WorkoutScreen';
 
-function setup(data: AppData = baseData()) {
+function setup(data: AppData = baseData(), dayId: string = 'libre') {
   const repo: Repository = { load: () => ({ data, issue: null }), save: () => ({ ok: true }), subscribe: () => () => {} };
   const store = createStore(repo);
-  const view = render(<StoreContext.Provider value={store}><WorkoutScreen route={{ tab: 'entreno', dayId: 'libre' }} /></StoreContext.Provider>);
+  const view = render(<StoreContext.Provider value={store}><WorkoutScreen route={{ tab: 'entreno', dayId }} /></StoreContext.Provider>);
   return { store, view };
 }
+
+const todayStr = () => localDate(new Date());
 
 describe('día Libre en Entreno', () => {
   it('el selector tiene los tres días y Libre', () => {
@@ -63,5 +65,41 @@ describe('día Libre en el historial', () => {
     const item = within(screen.getByRole('list', { name: 'Sesiones' })).getByRole('link');
     expect(item).toHaveTextContent('Libre');
     expect(item.querySelector('.disc')).toHaveTextContent('L');
+  });
+});
+
+describe('asignar el Libre a días concretos', () => {
+  it('en Libre se marcan los próximos 7 días; hoy aparece primero', async () => {
+    setup();
+    const group = screen.getByRole('group', { name: 'Qué días haces el Libre' });
+    const chips = within(group).getAllByRole('button');
+    expect(chips).toHaveLength(7);
+    expect(chips[0]).toHaveTextContent('Hoy');
+    await userEvent.click(chips[0]!);
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(freeDates(P1)).toEqual([todayStr()]);
+    expect(screen.getByRole('status')).toHaveTextContent(/Hoy (haces el Libre en lugar de|toca el Libre)/);
+  });
+
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('un martes, desde la rutina del martes se cambia por el Libre y la app lo recuerda', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 8, 18)); // martes
+    setup(baseData(), 'martes');
+    await userEvent.click(screen.getByRole('button', { name: 'Hoy hago el Libre' }));
+    expect(freeDates(P1)).toEqual(['2026-12-08']);
+    expect(window.location.hash).toBe('#/entreno/libre');
+  });
+
+  it('el aviso de hoy permite volver a la rutina que tocaba', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 8, 18)); // martes
+    setup();
+    await userEvent.click(within(screen.getByRole('group', { name: 'Qué días haces el Libre' })).getAllByRole('button')[0]!);
+    expect(screen.getByRole('status')).toHaveTextContent('Hoy haces el Libre en lugar de Martes.');
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a Martes' }));
+    expect(freeDates(P1)).toEqual([]);
+    expect(window.location.hash).toBe('#/entreno/martes');
   });
 });

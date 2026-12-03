@@ -1,5 +1,5 @@
-import { dayMeta } from '../../domain/freeDay';
-import { sessionsOf, sessionSummary } from '../../domain/sessions';
+import { dayMeta, isFreeDay } from '../../domain/freeDay';
+import { sessionsOf, sessionSummary, weekdayDay } from '../../domain/sessions';
 import { useActiveProfile, useData } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
 import { fmtDateDay, fmtDuration, fmtVolume } from '../../ui/format';
@@ -40,6 +40,7 @@ export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'histori
                     <span className="hist-day">{day?.name ?? s.dayId}</span>
                     <span className="hist-date">
                       {fmtDateDay(s.date)}
+                      {isFreeDay(s.dayId) && weekdayDay(s.date) && <span className="tag">en vez de {weekdayDay(s.date)!.name}</span>}
                       {s.source === 'legacy' && <span className="tag">Importada de la versión anterior</span>}
                       {s.source === 'app' && !s.finishedAt && <span className="tag tag-live">En curso</span>}
                     </span>

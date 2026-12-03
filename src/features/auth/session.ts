@@ -2,7 +2,7 @@
 import { emptyAppData } from '../../data/schema';
 import { BACKUP_KEY } from '../../data/sync/syncState';
 import type { AppData } from '../../domain/types';
-import { FREE_DAY_KEY, resetFreeDay } from '../../state/freeDay';
+import { FREE_DATES_KEY, FREE_DAY_KEY, resetFreeDay } from '../../state/freeDay';
 import { resetVariantChoices } from '../../state/variantChoice';
 
 const RECOVERY_PARAM = 'recuperar';
@@ -30,7 +30,7 @@ export function hasSavedSession(storage: Storage | null): boolean {
 /** Borra los entrenos guardados en este móvil al cerrar sesión. Conserva el tema. */
 export function wipeLocalData(store: { getSnapshot(): { data: AppData }; replaceAll(d: AppData): void }, storage: Storage | null) {
   store.replaceAll({ ...emptyAppData(), theme: store.getSnapshot().data.theme });
-  for (const key of ['rutina:v2', 'rutina:v3:descartado', BACKUP_KEY, 'rutina3', FREE_DAY_KEY, 'rutina:variantes']) {
+  for (const key of ['rutina:v2', 'rutina:v3:descartado', BACKUP_KEY, 'rutina3', FREE_DAY_KEY, FREE_DATES_KEY, 'rutina:variantes']) {
     try { storage?.removeItem(key); } catch { /* sin acceso */ }
   }
   resetFreeDay();

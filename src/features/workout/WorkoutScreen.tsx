@@ -1,10 +1,11 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { DAYS, getDay } from '../../domain/catalog';
 import { FREE_DAY_ID, freeDayPlan, isFreeDay } from '../../domain/freeDay';
-import { setFreeDayExercises, useFreeDayExercises } from '../../state/freeDay';
+import { setFreeDayExercises, toggleFreeDate, useFreeDates, useFreeDayExercises } from '../../state/freeDay';
+import { FreeDaysPicker } from './FreeDaysPicker';
 import { Icon } from '../../ui/Icon';
 import { FreeDayEditor } from './FreeDayEditor';
-import { findSession, initialDay, localDate, setsOfSession } from '../../domain/sessions';
+import { findSession, initialDay, localDate, setsOfSession, weekdayDay } from '../../domain/sessions';
 import { useActiveProfile, useData } from '../../state/useApp';
 import { fmtDateLong, fmtDuration } from '../../ui/format';
 import { useNow } from '../../ui/useNow';
@@ -30,7 +31,10 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
   const freeSession = findSession(data, profile.id, FREE_DAY_ID, date);
   const freeDone = freeSession ? [...new Set(setsOfSession(data, freeSession.id).map(x => x.exerciseId))] : [];
   const freeDay = freeDayPlan([...chosen, ...freeDone]);
-  const wanted = route.dayId ?? initialDay(data, profile.id, now);
+  const assignedDates = useFreeDates(profile.id);
+  const wanted = route.dayId ?? initialDay(data, profile.id, now, assignedDates);
+  const freeToday = assignedDates.includes(date);
+  const todaysRoutine = weekdayDay(date);
   const day = isFreeDay(wanted) ? freeDay : getDay(wanted) ?? DAYS[0]!;
   const session = findSession(data, profile.id, day.id, date);
   const sessionSets = session ? setsOfSession(data, session.id) : [];
@@ -66,6 +70,35 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
 
       <DayPicker data={data} profileId={profile.id} date={date} current={day.id} freeDay={freeDay} />
 
+      {isFreeDay(day.id) && freeToday && (
+        <p className="free-today" role="status">
+          <Icon name="calendar-blank" />
+          <span>{todaysRoutine ? <>Hoy haces el Libre en lugar de <strong>{todaysRoutine.name}</strong>.</> : 'Hoy toca el Libre.'}</span>
+          <button
+            type="button"
+            className="btn free-today-action"
+            onClick={() => {
+              toggleFreeDate(profile.id, date, date);
+              if (todaysRoutine) navigate({ tab: 'entreno', dayId: todaysRoutine.id });
+            }}
+          >
+            {todaysRoutine ? `Volver a ${todaysRoutine.name}` : 'Quitar'}
+          </button>
+        </p>
+      )}
+
+      {!isFreeDay(day.id) && todaysRoutine?.id === day.id && !freeToday && sessionSets.length === 0 && (
+        <div className="free-bar">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => { toggleFreeDate(profile.id, date, date); navigate({ tab: 'entreno', dayId: FREE_DAY_ID }); }}
+          >
+            <Icon name="calendar-blank" />Hoy hago el Libre
+          </button>
+        </div>
+      )}
+
       {isFreeDay(day.id) && (
         day.exercises.length === 0 ? (
           <div className="empty free-empty">
@@ -90,6 +123,8 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
       </ul>
 
       <SessionBar session={session} hasSets={sessionSets.length > 0} />
+
+      {isFreeDay(day.id) && <FreeDaysPicker profileId={profile.id} today={now} />}
 
       {editingFree && (
         <FreeDayEditor

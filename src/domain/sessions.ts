@@ -1,6 +1,8 @@
 /* Lógica pura sobre sesiones y series. Sin efectos: la fecha y la hora llegan siempre por parámetro. */
 import { DAYS, getExercise } from './catalog';
-import type { AppData, Exercise, Session, SetDraft, SetLog } from './types';
+import type { AppData, DayPlan, Exercise, Session, SetDraft, SetLog } from './types';
+
+const FREE = 'libre';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -9,6 +11,23 @@ export const localDate = (d: Date): string => `${d.getFullYear()}-${pad(d.getMon
 
 /** 1 = lunes … 7 = domingo. */
 export const isoWeekday = (d: Date): number => d.getDay() || 7;
+
+/** Fecha local YYYY-MM-DD → Date a mediodía (sin sorpresas de cambio de hora). */
+export const fromLocalDate = (date: string): Date => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y!, (m ?? 1) - 1, d ?? 1, 12);
+};
+
+/** Rutina fija que toca en esa fecha por día de la semana (la que sustituye un Libre asignado ese día). */
+export const weekdayDay = (date: string): DayPlan | undefined => DAYS.find(d => d.weekday === isoWeekday(fromLocalDate(date)));
+
+/** Hueco de la rotación que ocupa una sesión: su día fijo o, si es Libre, la rutina que tocaba esa fecha
+    (el Libre la sustituye y esa rutina se salta). Un Libre en un día sin rutina no ocupa hueco. */
+export function rotationSlot(s: Session): string | null {
+  if (DAYS.some(d => d.id === s.dayId)) return s.dayId;
+  if (s.dayId === FREE) return weekdayDay(s.date)?.id ?? null;
+  return null;
+}
 
 const newestFirst = (a: Session, b: Session) =>
   b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt);
@@ -54,18 +73,19 @@ export function suggestRows(ex: Exercise, last: SetLog[]): SetDraft[] {
   return rows;
 }
 
-/** Día que se muestra al abrir: sesión en curso de hoy, día de la semana, siguiente de la rotación o el primero. */
-export function initialDay(data: AppData, profileId: string, today: Date): string {
+/** Día que se muestra al abrir: sesión en curso de hoy, Libre si se asignó a hoy, día de la semana,
+    siguiente de la rotación o el primero. */
+export function initialDay(data: AppData, profileId: string, today: Date, freeDates: readonly string[] = []): string {
   const date = localDate(today);
   const mine = sessionsOf(data, profileId);
   const open = mine.find(s => s.date === date && !s.finishedAt);
   if (open) return open.dayId;
+  if (freeDates.includes(date)) return FREE;
   const byWeekday = DAYS.find(d => d.weekday === isoWeekday(today));
   if (byWeekday) return byWeekday.id;
-  // La rotación solo cuenta los días fijos: un entreno Libre no la mueve.
-  const last = mine.find(s => s.source === 'app' && DAYS.some(d => d.id === s.dayId));
-  if (last) {
-    const i = DAYS.findIndex(d => d.id === last.dayId);
+  const slot = mine.filter(s => s.source === 'app').map(rotationSlot).find(x => x !== null);
+  if (slot) {
+    const i = DAYS.findIndex(d => d.id === slot);
     if (i >= 0) return DAYS[(i + 1) % DAYS.length]!.id;
   }
   return DAYS[0]!.id;

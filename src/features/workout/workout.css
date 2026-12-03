@@ -211,3 +211,28 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 }
 .free-opt.is-on .free-check { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .free-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: var(--surface); }
+
+.free-today {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-top: 16px; padding: 12px 14px; border-radius: var(--r-inner);
+  background: color-mix(in oklab, var(--plate-g) 18%, var(--surface)); border: 1px solid color-mix(in oklab, var(--plate-g) 45%, transparent);
+  font-size: var(--t-sm); font-weight: 500;
+}
+.free-today > .ico { font-size: 20px; color: color-mix(in oklab, var(--plate-g) 60%, var(--text)); }
+.free-today > span { flex: 1; min-width: 12ch; }
+.free-today-action { min-height: 36px; padding: 0 12px; }
+.free-days { border: 0; padding: 0; margin: 28px 0 0; min-width: 0; display: grid; gap: 8px; }
+.free-days legend { padding: 0; margin-bottom: 8px; }
+.free-days ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.free-day-chip {
+  display: grid; justify-items: center; gap: 2px; width: 100%; min-height: 64px; padding: 6px 2px;
+  border-radius: 12px; border: 1px solid var(--stroke-2); background: var(--surface);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
+}
+.free-day-chip:active { transform: scale(.96); }
+.free-day-label { font-size: 11px; font-weight: 700; text-transform: capitalize; }
+.free-day-num { font-size: var(--t-md); font-weight: 500; line-height: 1.1; }
+.free-day-sub { font-size: 10px; color: var(--faint); }
+.free-day-chip[aria-pressed="true"] { background: var(--plate-g); border-color: transparent; color: var(--on-plate); }
+.free-day-chip[aria-pressed="true"] .free-day-sub { color: rgba(16, 24, 15, .7); }
+.free-days .set-note { font-size: var(--t-sm); color: var(--muted); }
