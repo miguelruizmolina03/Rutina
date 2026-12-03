@@ -62,7 +62,8 @@ export function initialDay(data: AppData, profileId: string, today: Date): strin
   if (open) return open.dayId;
   const byWeekday = DAYS.find(d => d.weekday === isoWeekday(today));
   if (byWeekday) return byWeekday.id;
-  const last = mine.find(s => s.source === 'app');
+  // La rotación solo cuenta los días fijos: un entreno Libre no la mueve.
+  const last = mine.find(s => s.source === 'app' && DAYS.some(d => d.id === s.dayId));
   if (last) {
     const i = DAYS.findIndex(d => d.id === last.dayId);
     if (i >= 0) return DAYS[(i + 1) % DAYS.length]!.id;

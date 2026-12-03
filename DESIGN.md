@@ -41,7 +41,7 @@ Alojadas en `public/fonts/`. Escala fija en rem (`--t-xs` 13 px … `--t-3xl` 44
 
 - **Radios:** tarjetas 20 px, piezas internas 14 px, filas de series 16 px, botones y chips en píldora, discos en círculo.
 - **Estructura:** barra superior con marca y selector de persona (móvil y tableta); pestañas inferiores Entreno · Historial · Ajustes (< 1024 px); barra lateral de 248 px (≥ 1024 px). Solo las barras fijas llevan `backdrop-filter`.
-- **Selector de día:** segmentado de 3, con disco, nombre y `hechos/total`. El activo, en lima.
+- **Selector de día:** segmentado de 4 (Lunes, Martes, Miércoles y Libre), con disco, nombre y `hechos/total`; por debajo de 720 px, nombre corto con el contador debajo. El activo, en lima. Libre usa `--plate-g` (verde azulado) y su disco lleva «L».
 - **Tarjeta de ejercicio:** enlace completo. Figura en baldosa teñida del día, nombre, variante y objetivo, «Última vez», y a la derecha `2/4` con marcas o un check lima al completar.
 - **Ficha del ejercicio:** `<dialog>` modal; hoja inferior en móvil, panel derecho de 480 px en escritorio. Variante como radios en píldora, «Última vez», tabla de series, añadir calentamiento o serie, anterior y siguiente.
 - **Fila de serie:** etiqueta de tipo (**C** con contorno = calentamiento; número relleno = efectiva; pulsar alterna), kg y reps con −/+ (los botones se ocultan por debajo de 420 px: el teclado numérico es más rápido) y check. Guardada: fondo lima tenue opaco y check lima; deslizar a la izquierda la borra (umbral de 96 px o gesto rápido, fondo rojo «Borrar» detrás, con deshacer). Sugerencia sin tocar: valores en `--faint`.

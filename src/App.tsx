@@ -12,7 +12,7 @@ import { useHashRoute } from './ui/useHashRoute';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import { HistoryScreen } from './features/history/HistoryScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
-import { getDay } from './domain/catalog';
+import { dayMeta } from './domain/freeDay';
 
 function useThemeAttribute() {
   const { theme } = useData();
@@ -26,7 +26,7 @@ function useThemeAttribute() {
 function Screens() {
   const [route] = useHashRoute();
   useThemeAttribute();
-  const plate = route.tab === 'entreno' && route.dayId ? getDay(route.dayId)?.plate : undefined;
+  const plate = route.tab === 'entreno' && route.dayId ? dayMeta(route.dayId)?.plate : undefined;
   return (
     <AppShell route={route} plate={plate}>
       {route.tab === 'entreno' && <WorkoutScreen route={route} />}

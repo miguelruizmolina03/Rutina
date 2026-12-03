@@ -5,6 +5,7 @@ App de entreno para dos personas: rutina de 3 días, variantes de cada ejercicio
 ## Qué hace
 
 - **Entreno:** el día de hoy a la vista (o el que toque en la rotación). Cada ejercicio muestra la variante, el objetivo, lo que hiciste la última vez y cuántas series efectivas llevas.
+- **Día Libre:** después de Lunes, Martes y Miércoles, un cuarto día en el que cada persona elige cualquier ejercicio de los tres, con sus series y repeticiones de siempre. La lista se guarda en ese móvil (clave `rutina:libre`); las series se sincronizan como las de cualquier día. No mueve la rotación.
 - **Ficha del ejercicio:** eliges la variante y apuntas cada serie: tipo (**C** calentamiento o número de serie efectiva), kg y repeticiones. Las filas salen rellenas con lo de la última vez con esa variante; un toque al check y queda guardada. Para quitar una fila (guardada o sugerida), desliza a la izquierda o, con ratón, pulsa la papelera; se puede deshacer.
 - **Sesiones con fecha:** cada entreno se guarda con su fecha y no se borra al cambiar de semana. «Terminar entreno» muestra un resumen (series, volumen y si mejoras respecto a la última vez).
 - **Historial:** sesiones por fecha, detalle de cada una (con «Editar series» para corregir kg, reps o tipo, añadir o borrar series) y tabla por ejercicio y variante.

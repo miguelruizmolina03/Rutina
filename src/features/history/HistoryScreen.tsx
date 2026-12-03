@@ -1,4 +1,4 @@
-import { DAYS, getDay } from '../../domain/catalog';
+import { dayMeta } from '../../domain/freeDay';
 import { sessionsOf, sessionSummary } from '../../domain/sessions';
 import { useActiveProfile, useData } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
@@ -30,12 +30,12 @@ export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'histori
       ) : (
         <ul className="hist-list" aria-label="Sesiones">
           {sessions.map(s => {
-            const day = getDay(s.dayId);
+            const day = dayMeta(s.dayId);
             const sum = sessionSummary(data, s.id);
             return (
               <li key={s.id}>
                 <a className={`hist-item plate-${day?.plate ?? 'r'}`} href={toHash({ tab: 'historial', sessionId: s.id })}>
-                  <span className="disc" aria-hidden="true">D{day ? DAYS.indexOf(day) + 1 : '?'}</span>
+                  <span className="disc" aria-hidden="true">{day?.disc ?? '?'}</span>
                   <span className="hist-text">
                     <span className="hist-day">{day?.name ?? s.dayId}</span>
                     <span className="hist-date">

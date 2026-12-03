@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { getDay, getExercise, getVariant } from '../../domain/catalog';
+import { getExercise, getVariant } from '../../domain/catalog';
+import { dayMeta } from '../../domain/freeDay';
 import { sessionSummary, setsOfSession } from '../../domain/sessions';
 import type { SetLog } from '../../domain/types';
 import { useData, useStore } from '../../state/useApp';
@@ -25,7 +26,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
     );
   }
 
-  const day = getDay(session.dayId);
+  const day = dayMeta(session.dayId);
   const sets = setsOfSession(data, session.id);
   const byExercise = new Map<string, SetLog[]>();
   for (const x of sets) byExercise.set(x.exerciseId, [...(byExercise.get(x.exerciseId) ?? []), x]);

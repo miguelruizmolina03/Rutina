@@ -13,7 +13,8 @@ export type FigureKey =
 /** Calentamiento o efectiva. Las de calentamiento no cuentan para completar ni para el volumen. */
 export type SetType = 'warmup' | 'working';
 
-export type Plate = 'r' | 'b' | 'y';
+/** Color de día: r (lunes), b (martes), y (miércoles), g (libre). */
+export type Plate = 'r' | 'b' | 'y' | 'g';
 
 export interface Variant {
   id: string;

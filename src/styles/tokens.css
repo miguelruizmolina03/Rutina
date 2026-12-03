@@ -34,6 +34,7 @@
   --plate-r: #FF7B6B;
   --plate-b: #6E9BFF;
   --plate-y: #F4C95D;
+  --plate-g: #5EC8B4;
   --on-plate: #10180F;
 
   /* Color de cada persona. */
@@ -75,6 +76,7 @@
 .plate-r { --plate: var(--plate-r); }
 .plate-b { --plate: var(--plate-b); }
 .plate-y { --plate: var(--plate-y); }
+.plate-g { --plate: var(--plate-g); }
 .person-lime { --person: var(--person-lime); }
 .person-sky { --person: var(--person-sky); }
 
