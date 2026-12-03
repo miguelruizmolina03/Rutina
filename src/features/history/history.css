@@ -75,3 +75,7 @@
 .detail-group-head .detail-variant { font-weight: 700; color: var(--text); }
 .detail-group .detail-sets { margin-top: 6px; }
 .exh-variant-head { display: flex; align-items: center; gap: 10px; }
+
+.hist-weeks { display: grid; gap: 22px; }
+.hist-week { display: grid; gap: 8px; }
+.hist-week-title { font-size: var(--t-sm); font-weight: 700; color: var(--muted); }

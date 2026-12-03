@@ -2,13 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { resetVariantChoices } from './src/state/variantChoice';
-import { resetFreeDay } from './src/state/freeDay';
-import { resetDayEdits } from './src/state/dayEdits';
+import { resetDayPlans } from './src/state/dayPlans';
 
 afterEach(() => {
   cleanup();
   resetVariantChoices();
-  resetFreeDay();
-  resetDayEdits();
+  resetDayPlans();
   localStorage.clear();
 });

@@ -90,3 +90,8 @@
 @media (hover: hover) and (pointer: fine) {
   .sheet-in:has(.set-del) .set-head { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 48px 36px; }
 }
+
+.stepper.is-readonly { grid-template-columns: minmax(0, 1fr); background: transparent; border-color: transparent; }
+.set-type:disabled { cursor: default; transform: none; }
+.set-check.is-static { border-color: transparent; background: transparent; }
+.set-check.is-static.is-on { background: var(--accent); color: var(--on-accent); }

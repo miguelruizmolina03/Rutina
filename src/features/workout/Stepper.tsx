@@ -13,13 +13,14 @@ interface Props {
   decimals: boolean;
   /** Valor atenuado: sugerencia de la última vez aún sin tocar. */
   suggested?: boolean;
+  readOnly?: boolean;
   onChange(v: number | null): void;
   onEnter?(): void;
 }
 
 const show = (v: number | null, decimals: boolean) => (v === null ? '' : decimals ? fmtKg(v) : String(v));
 
-export function Stepper({ label, value, step, min, max, decimals, suggested, onChange, onEnter }: Props) {
+export function Stepper({ label, value, step, min, max, decimals, suggested, readOnly, onChange, onEnter }: Props) {
   const [text, setText] = useState<string | null>(null); // null = no se está editando
   const shown = text ?? show(value, decimals);
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
@@ -52,10 +53,12 @@ export function Stepper({ label, value, step, min, max, decimals, suggested, onC
   }
 
   return (
-    <div className={`stepper${suggested ? ' is-suggested' : ''}`}>
-      <button type="button" className="stepper-btn" aria-label={`Menos ${low}`} onClick={() => bump(-1)} tabIndex={-1}>
-        <Icon name="minus" />
-      </button>
+    <div className={`stepper${suggested ? ' is-suggested' : ''}${readOnly ? ' is-readonly' : ''}`}>
+      {!readOnly && (
+        <button type="button" className="stepper-btn" aria-label={`Menos ${low}`} onClick={() => bump(-1)} tabIndex={-1}>
+          <Icon name="minus" />
+        </button>
+      )}
       <input
         className="stepper-input mono"
         type="text"
@@ -64,16 +67,19 @@ export function Stepper({ label, value, step, min, max, decimals, suggested, onC
         enterKeyHint="done"
         maxLength={decimals ? 6 : 3}
         aria-label={label}
-        placeholder={low}
+        placeholder={readOnly ? '–' : low}
+        readOnly={readOnly}
         value={shown}
         onChange={e => setText(e.target.value)}
         onFocus={e => e.currentTarget.select()}
         onBlur={commit}
         onKeyDown={onKeyDown}
       />
-      <button type="button" className="stepper-btn" aria-label={`Más ${low}`} onClick={() => bump(1)} tabIndex={-1}>
-        <Icon name="plus" />
-      </button>
+      {!readOnly && (
+        <button type="button" className="stepper-btn" aria-label={`Más ${low}`} onClick={() => bump(1)} tabIndex={-1}>
+          <Icon name="plus" />
+        </button>
+      )}
     </div>
   );
 }

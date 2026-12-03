@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Repository } from '../../data/repository';
@@ -37,15 +37,13 @@ function sample() {
 describe('HistoryScreen', () => {
   it('lista las sesiones de la persona activa, la más reciente primero', () => {
     setup(sample().d);
-    const list = screen.getByRole('list', { name: 'Sesiones' });
-    const items = within(list).getAllByRole('link');
+    const items = screen.getAllByRole('list', { name: /^Sesiones/ }).flatMap(l => within(l).getAllByRole('link'));
     expect(items.map(i => i.querySelector('.hist-day')?.textContent)).toEqual(['Martes', 'Lunes', 'Miércoles']);
   });
 
   it('no muestra sesiones de la otra persona', () => {
     setup(sample().d);
-    const list = screen.getByRole('list', { name: 'Sesiones' });
-    expect(within(list).getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('list', { name: /^Sesiones/ }).flatMap(l => within(l).getAllByRole('link'))).toHaveLength(3);
   });
 
   it('las sesiones importadas se etiquetan', () => {
@@ -125,5 +123,24 @@ describe('variantes en el historial', () => {
     expect(within(block).getByText('Asistidas en máquina')).toBeInTheDocument();
     expect(within(block).getByText('Con banda')).toBeInTheDocument();
     expect(block.querySelectorAll('.fig-tile')).toHaveLength(2);
+  });
+});
+
+describe('historial por semanas', () => {
+  it('agrupa las sesiones por semana de lunes a domingo, la más reciente primero', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 2, 18)); // miércoles 2 dic
+    const d = baseData();
+    const a = addSession(d, { dayId: 'lunes', date: '2026-11-23' });
+    addSet(d, a, 'prensa', 'prensa.45', 'working', 100, 10);
+    const b = addSession(d, { dayId: 'miercoles', date: '2026-11-25' });
+    addSet(d, b, 'prensa', 'prensa.45', 'working', 100, 10);
+    const c = addSession(d, { dayId: 'lunes', date: '2026-11-30' });
+    addSet(d, c, 'prensa', 'prensa.45', 'working', 100, 10);
+    setup(d);
+    const titles = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent).filter(t => t?.startsWith('Semana') || t === 'Esta semana');
+    expect(titles).toEqual(['Esta semana', 'Semana del 23 nov al 29 nov']);
+    expect(within(screen.getByRole('list', { name: 'Sesiones · Semana del 23 nov al 29 nov' })).getAllByRole('link')).toHaveLength(2);
+    vi.useRealTimers();
   });
 });

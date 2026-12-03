@@ -31,12 +31,6 @@ export function replacedDay(data: AppData, s: Session): DayPlan | undefined {
   return alsoDone ? undefined : routine;
 }
 
-/** Hueco de la rotación que ocupa una sesión: su día fijo o, si es un Libre que sustituyó a una rutina, esa
-    (la rutina se salta). */
-export function rotationSlot(data: AppData, s: Session): string | null {
-  if (DAYS.some(d => d.id === s.dayId)) return s.dayId;
-  return replacedDay(data, s)?.id ?? null;
-}
 
 const newestFirst = (a: Session, b: Session) =>
   b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt);
@@ -82,23 +76,6 @@ export function suggestRows(ex: Exercise, last: SetLog[]): SetDraft[] {
   return rows;
 }
 
-/** Día que se muestra al abrir: sesión en curso de hoy, Libre si se asignó a hoy, día de la semana,
-    siguiente de la rotación o el primero. */
-export function initialDay(data: AppData, profileId: string, today: Date, freeDates: readonly string[] = []): string {
-  const date = localDate(today);
-  const mine = sessionsOf(data, profileId);
-  const open = mine.find(s => s.date === date && !s.finishedAt);
-  if (open) return open.dayId;
-  if (freeDates.includes(date)) return FREE_DAY_ID;
-  const byWeekday = DAYS.find(d => d.weekday === isoWeekday(today));
-  if (byWeekday) return byWeekday.id;
-  const slot = mine.filter(s => s.source === 'app').map(s => rotationSlot(data, s)).find(x => x !== null);
-  if (slot) {
-    const i = DAYS.findIndex(d => d.id === slot);
-    if (i >= 0) return DAYS[(i + 1) % DAYS.length]!.id;
-  }
-  return DAYS[0]!.id;
-}
 
 export function sessionSummary(data: AppData, sessionId: string) {
   const sets = data.sets.filter(x => x.sessionId === sessionId);

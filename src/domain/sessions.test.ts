@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getExercise } from './catalog';
 import { addSession, addSet, baseData, P1, P2 } from './fixtures';
 import {
-  compareWithPrevious, exerciseProgress, findSession, initialDay, lastPerformance,
+  compareWithPrevious, exerciseProgress, findSession, lastPerformance,
   localDate, sessionSummary, setsFor, suggestRows,
 } from './sessions';
 import type { Exercise } from './types';
@@ -115,33 +115,6 @@ describe('findSession', () => {
     addSession(d, { dayId: 'lunes', date: '2026-12-01', finishedAt: null });
     expect(findSession(d, P1, 'lunes', '2026-12-02')).toBeUndefined();
     expect(findSession(d, P1, 'lunes', '2026-12-01')).toBeDefined();
-  });
-});
-
-describe('initialDay', () => {
-  const wed = new Date(2026, 11, 2, 18); // miércoles
-  const thu = new Date(2026, 11, 3, 18); // jueves
-
-  it('prioriza la sesión sin terminar de hoy', () => {
-    const d = baseData();
-    addSession(d, { dayId: 'lunes', date: '2026-12-02', finishedAt: null });
-    expect(initialDay(d, P1, wed)).toBe('lunes');
-  });
-
-  it('después, el día de la semana de hoy', () => {
-    expect(initialDay(baseData(), P1, wed)).toBe('miercoles');
-  });
-
-  it('después, el siguiente de la rotación tras la última sesión', () => {
-    const d = baseData();
-    addSession(d, { dayId: 'lunes', date: '2026-11-30' });
-    expect(initialDay(d, P1, thu)).toBe('martes');
-    addSession(d, { dayId: 'miercoles', date: '2026-12-02' });
-    expect(initialDay(d, P1, thu)).toBe('lunes');
-  });
-
-  it('si no hay nada, el primero', () => {
-    expect(initialDay(baseData(), P1, thu)).toBe('lunes');
   });
 });
 

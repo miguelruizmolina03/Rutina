@@ -18,28 +18,38 @@
   .day-title { font-size: 3.5rem; }
 }
 
-/* ---------- Selector de día ---------- */
-.day-picker ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--stroke); }
-.day-pill {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 8px; border-radius: 14px;
-  text-decoration: none; font-weight: 700; font-size: var(--t-sm); color: var(--muted);
+/* ---------- Semana: tira de lunes a domingo ---------- */
+.week-strip ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--stroke); }
+.week-day {
+  display: grid; justify-items: center; gap: 1px; min-height: 76px; padding: 6px 2px;
+  border-radius: 14px; text-decoration: none; color: var(--muted);
   transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
 }
-.day-pill:active { transform: scale(.97); }
-.day-pill .disc { width: 24px; height: 24px; font-size: 10px; }
-.day-pill-count { font-size: var(--t-xs); color: var(--faint); }
-.day-pill[aria-current="page"] { background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 2px var(--shadow-c); }
-.day-pill[aria-current="page"] .day-pill-count { color: rgba(16, 24, 15, .7); }
-@media (hover: hover) and (pointer: fine) { .day-pill:not([aria-current]):hover { color: var(--text); background: var(--surface); } }
-.day-short { display: none; }
-/* Cuatro días en una fila: en móvil y tableta, nombre corto con el contador debajo. */
-@media (max-width: 720px) {
-  .day-pill { flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 4px; }
-  .day-long { display: none; }
-  .day-short { display: inline; }
-  .day-pill-count { font-size: 11px; }
+.week-day:active { transform: scale(.96); }
+.week-letter { font-size: 11px; font-weight: 700; }
+.week-num { font-size: var(--t-lg); font-weight: 500; color: var(--text); line-height: 1.1; }
+.week-kind {
+  font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: var(--r-pill); line-height: 16px;
+  background: color-mix(in oklab, var(--plate, var(--faint)) 26%, transparent); color: var(--text);
 }
+.week-day.is-rest .week-kind { background: transparent; color: var(--faint); }
+.week-mark { min-height: 16px; display: grid; place-items: center; font-size: 11px; color: var(--faint); }
+.week-mark .ico { font-size: 13px; }
+.week-day.is-past { opacity: .72; }
+.week-day.is-past .week-mark .ico { color: var(--accent-ink); }
+.week-day.is-today .week-letter { color: var(--accent-ink); }
+.week-day[aria-current="page"] { background: var(--surface); box-shadow: 0 1px 2px var(--shadow-c), inset 0 0 0 1.5px var(--accent-line); opacity: 1; }
+.week-day.is-today[aria-current="page"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.week-day.is-today[aria-current="page"] .week-letter,
+.week-day.is-today[aria-current="page"] .week-num,
+.week-day.is-today[aria-current="page"] .week-mark { color: var(--on-accent); }
+.week-day.is-today[aria-current="page"] .week-kind { background: rgba(16, 24, 15, .14); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) { .week-day:not([aria-current]):hover { background: var(--surface); color: var(--text); } }
+
+.day-status.is-locked { color: var(--muted); }
+.day-status .ico { font-size: 14px; }
+.day-note { margin-top: 12px; font-size: var(--t-sm); color: var(--muted); }
+.day-note a { color: var(--accent-ink); font-weight: 700; }
 
 /* ---------- Lista de ejercicios ---------- */
 .ex-list { display: grid; gap: 10px; margin-top: 20px; }
@@ -221,21 +231,6 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 .free-today > .ico { font-size: 20px; color: color-mix(in oklab, var(--plate-g) 60%, var(--text)); }
 .free-today > span { flex: 1; min-width: 12ch; }
 .free-today-action { min-height: 36px; padding: 0 12px; }
-.free-days { border: 0; padding: 0; margin: 28px 0 0; min-width: 0; display: grid; gap: 8px; }
-.free-days legend { padding: 0; margin-bottom: 8px; }
-.free-days ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.free-day-chip {
-  display: grid; justify-items: center; gap: 2px; width: 100%; min-height: 64px; padding: 6px 2px;
-  border-radius: 12px; border: 1px solid var(--stroke-2); background: var(--surface);
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
-}
-.free-day-chip:active { transform: scale(.96); }
-.free-day-label { font-size: 11px; font-weight: 700; text-transform: capitalize; }
-.free-day-num { font-size: var(--t-md); font-weight: 500; line-height: 1.1; }
-.free-day-sub { font-size: 10px; color: var(--faint); }
-.free-day-chip[aria-pressed="true"] { background: var(--plate-g); border-color: transparent; color: var(--on-plate); }
-.free-day-chip[aria-pressed="true"] .free-day-sub { color: rgba(16, 24, 15, .7); }
-.free-days .set-note { font-size: var(--t-sm); color: var(--muted); }
 
 .day-skipped {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px;

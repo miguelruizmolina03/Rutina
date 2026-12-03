@@ -23,13 +23,15 @@ interface Props {
   next?: Exercise | undefined;
   onClose(): void;
   onGo(exerciseId: string): void;
+  /** Día bloqueado o futuro: se ve lo hecho, no se apunta nada. */
+  readOnly?: boolean;
 }
 
 type Draft = SetDraft & { key: string; touched: boolean };
 
 const toDrafts = (rows: SetDraft[], touched = false): Draft[] => rows.map(r => ({ ...r, key: newId(), touched }));
 
-function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Props, 'day' | 'ex' | 'profileId' | 'today'> & {
+function SetEditor({ day, ex, profileId, today, variantId, announce, readOnly = false }: Pick<Props, 'day' | 'ex' | 'profileId' | 'today' | 'readOnly'> & {
   variantId: string;
   announce(msg: string): void;
 }) {
@@ -93,9 +95,10 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
             onReps={reps => store.updateSet(s.id, { reps })}
             onCheck={() => unsave(s)}
             onDelete={() => unsave(s)}
+            locked={readOnly}
           />
         ))}
-        {drafts.map(d => (
+        {!readOnly && drafts.map(d => (
           <SetRow
             key={d.key}
             number={number(d.type)}
@@ -112,7 +115,8 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
           />
         ))}
       </ol>
-      <div className="set-actions">
+      {readOnly && saved.length === 0 && <p className="sheet-note">No hay series apuntadas este día.</p>}
+      {!readOnly && <div className="set-actions">
         <button
           type="button"
           className="btn btn-ghost"
@@ -130,12 +134,12 @@ function SetEditor({ day, ex, profileId, today, variantId, announce }: Pick<Prop
         >
           <Icon name="plus" />Serie
         </button>
-      </div>
+      </div>}
     </>
   );
 }
 
-export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, onGo }: Props) {
+export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, onGo, readOnly = false }: Props) {
   const data = useData();
   const ref = useRef<HTMLDialogElement>(null);
   const date = localDate(today);
@@ -146,6 +150,7 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
     return chosen && ex.variants.some(v => v.id === chosen) ? chosen : preferredVariant(data, profileId, ex, session?.id);
   });
   const setVariantId = (id: string) => {
+    if (readOnly) return;
     setVariantIdRaw(id);
     chooseVariant(profileId, ex.id, id, date);
   };
@@ -191,7 +196,9 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
           </button>
         </header>
 
-        <VariantPicker ex={ex} value={variantId} onChange={setVariantId} />
+        {readOnly
+          ? ex.variants.length > 1 && <p className="sheet-target">Variante: <strong>{variant.name}</strong></p>
+          : <VariantPicker ex={ex} value={variantId} onChange={setVariantId} />}
         {otherVariantSaved && <p className="sheet-note">Las series ya guardadas mantienen su variante.</p>}
 
         <p className="sheet-last">
@@ -200,7 +207,7 @@ export function ExerciseSheet({ day, ex, profileId, today, prev, next, onClose, 
             : `Sin registros${ex.variants.length > 1 ? ` con ${variant.name.toLowerCase()}` : ''}. Apunta tu primera serie.`}
         </p>
 
-        <SetEditor key={variantId} day={day} ex={ex} profileId={profileId} today={today} variantId={variantId} announce={setMessage} />
+        <SetEditor key={variantId} day={day} ex={ex} profileId={profileId} today={today} variantId={variantId} announce={setMessage} readOnly={readOnly} />
 
         <p className="sr-only" role="status" aria-live="polite">{message}</p>
 
