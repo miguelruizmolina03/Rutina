@@ -1,8 +1,7 @@
 /* Lógica pura sobre sesiones y series. Sin efectos: la fecha y la hora llegan siempre por parámetro. */
 import { DAYS, getExercise } from './catalog';
+import { FREE_DAY_ID } from './freeDay';
 import type { AppData, DayPlan, Exercise, Session, SetDraft, SetLog } from './types';
-
-const FREE = 'libre';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -21,12 +20,22 @@ export const fromLocalDate = (date: string): Date => {
 /** Rutina fija que toca en esa fecha por día de la semana (la que sustituye un Libre asignado ese día). */
 export const weekdayDay = (date: string): DayPlan | undefined => DAYS.find(d => d.weekday === isoWeekday(fromLocalDate(date)));
 
-/** Hueco de la rotación que ocupa una sesión: su día fijo o, si es Libre, la rutina que tocaba esa fecha
-    (el Libre la sustituye y esa rutina se salta). Un Libre en un día sin rutina no ocupa hueco. */
-export function rotationSlot(s: Session): string | null {
+/** Rutina a la que sustituyó un entreno Libre: la que tocaba esa fecha, si esa misma persona no la hizo
+    también ese día. Un Libre en un día sin rutina, o hecho además de la rutina, no sustituye a nada. */
+export function replacedDay(data: AppData, s: Session): DayPlan | undefined {
+  if (s.dayId !== FREE_DAY_ID) return undefined;
+  const routine = weekdayDay(s.date);
+  if (!routine) return undefined;
+  const alsoDone = data.sessions.some(o => o.profileId === s.profileId && o.date === s.date && o.dayId === routine.id
+    && data.sets.some(x => x.sessionId === o.id));
+  return alsoDone ? undefined : routine;
+}
+
+/** Hueco de la rotación que ocupa una sesión: su día fijo o, si es un Libre que sustituyó a una rutina, esa
+    (la rutina se salta). */
+export function rotationSlot(data: AppData, s: Session): string | null {
   if (DAYS.some(d => d.id === s.dayId)) return s.dayId;
-  if (s.dayId === FREE) return weekdayDay(s.date)?.id ?? null;
-  return null;
+  return replacedDay(data, s)?.id ?? null;
 }
 
 const newestFirst = (a: Session, b: Session) =>
@@ -80,10 +89,10 @@ export function initialDay(data: AppData, profileId: string, today: Date, freeDa
   const mine = sessionsOf(data, profileId);
   const open = mine.find(s => s.date === date && !s.finishedAt);
   if (open) return open.dayId;
-  if (freeDates.includes(date)) return FREE;
+  if (freeDates.includes(date)) return FREE_DAY_ID;
   const byWeekday = DAYS.find(d => d.weekday === isoWeekday(today));
   if (byWeekday) return byWeekday.id;
-  const slot = mine.filter(s => s.source === 'app').map(rotationSlot).find(x => x !== null);
+  const slot = mine.filter(s => s.source === 'app').map(s => rotationSlot(data, s)).find(x => x !== null);
   if (slot) {
     const i = DAYS.findIndex(d => d.id === slot);
     if (i >= 0) return DAYS[(i + 1) % DAYS.length]!.id;

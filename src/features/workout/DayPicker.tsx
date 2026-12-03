@@ -29,7 +29,7 @@ export function DayPicker({ data, profileId, date, current, days = DAYS, freeDay
                 className={`day-pill plate-${d.plate}`}
                 href={toHash({ tab: 'entreno', dayId: d.id })}
                 aria-current={d.id === current ? 'page' : undefined}
-                aria-label={d.exercises.length ? `${d.name}, ${done} de ${d.exercises.length} hechos hoy` : `${d.name}, sin ejercicios elegidos`}
+                aria-label={d.exercises.length ? `${d.name}, ${done} de ${d.exercises.length} hechos hoy` : `${d.name}, ${d.id === 'libre' ? 'sin ejercicios elegidos' : 'sin ejercicios hoy'}`}
               >
                 <span className="disc" aria-hidden="true">{meta.disc}</span>
                 <span className="day-pill-name" aria-hidden="true"><span className="day-long">{d.name}</span><span className="day-short">{meta.short}</span></span>

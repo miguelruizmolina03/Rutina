@@ -33,6 +33,13 @@ export function FreeDayEditor({
     const dlg = ref.current;
     if (!dlg || dlg.open) return;
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  }, []);
+
+  // Separado de abrir: el padre se vuelve a pintar a menudo (cada casilla, el reloj) y el aviso de Escape
+  // tiene que seguir enganchado siempre.
+  useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
     const onCancel = (e: Event) => { e.preventDefault(); onClose(); };
     dlg.addEventListener('cancel', onCancel);
     return () => dlg.removeEventListener('cancel', onCancel);
@@ -59,7 +66,7 @@ export function FreeDayEditor({
 
         {days.map(day => (
           <fieldset key={day.id} className={`free-group plate-${day.plate}`}>
-            {days.length > 1 && <legend><span className="free-day">{day.name}</span> · {day.focus}</legend>}
+            <legend className={days.length > 1 ? undefined : 'sr-only'}><span className="free-day">{day.name}</span> · {day.focus}</legend>
             <ul>
               {day.exercises.map(ex => {
                 const isLocked = locked.includes(ex.id);

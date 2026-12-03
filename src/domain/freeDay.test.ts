@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addSession, baseData, P1 } from './fixtures';
 import { ALL_EXERCISE_IDS, dayMeta, freeDayPlan, normalizeSelection } from './freeDay';
-import { initialDay, rotationSlot, weekdayDay } from './sessions';
+import { initialDay, replacedDay, rotationSlot, weekdayDay } from './sessions';
+import { addSet } from './fixtures';
 
 describe('día Libre', () => {
   it('la selección se ordena como el catálogo, sin repetidos ni ids desconocidos', () => {
@@ -52,8 +53,18 @@ describe('día Libre', () => {
     expect(weekdayDay('2026-12-08')?.id).toBe('martes');
     expect(weekdayDay('2026-12-05')).toBeUndefined();
     const d = baseData();
-    expect(rotationSlot(addSession(d, { dayId: 'libre', date: '2026-12-09' }))).toBe('miercoles');
-    expect(rotationSlot(addSession(d, { dayId: 'libre', date: '2026-12-10' }))).toBeNull();
-    expect(rotationSlot(addSession(d, { dayId: 'lunes', date: '2026-12-10' }))).toBe('lunes');
+    expect(rotationSlot(d, addSession(d, { dayId: 'libre', date: '2026-12-09' }))).toBe('miercoles');
+    expect(rotationSlot(d, addSession(d, { dayId: 'libre', date: '2026-12-10' }))).toBeNull();
+    expect(rotationSlot(d, addSession(d, { dayId: 'lunes', date: '2026-12-10' }))).toBe('lunes');
+  });
+
+  it('un Libre hecho además de la rutina del día no la sustituye', () => {
+    const d = baseData();
+    const martes = addSession(d, { dayId: 'martes', date: '2026-12-08' });
+    addSet(d, martes, 'press-militar', 'press-militar.mancuernas', 'working', 16, 10);
+    const libre = addSession(d, { dayId: 'libre', date: '2026-12-08' });
+    expect(replacedDay(d, libre)).toBeUndefined();
+    const solo = addSession(d, { dayId: 'libre', date: '2026-12-09' });
+    expect(replacedDay(d, solo)?.id).toBe('miercoles');
   });
 });

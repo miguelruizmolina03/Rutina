@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Repository } from '../../data/repository';
 import { addSession, addSet, baseData, P1 } from '../../domain/fixtures';
@@ -52,6 +52,19 @@ describe('día Libre en Entreno', () => {
     expect(screen.getByText('Elevación de gemelos')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Editar ejercicios' }));
     expect(screen.getByRole('checkbox', { name: /Elevación de gemelos/ })).toBeDisabled();
+  });
+});
+
+describe('editor de ejercicios', () => {
+  it('Escape lo cierra aunque se haya marcado algo, y se puede volver a abrir', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Elegir ejercicios' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ejercicios del día Libre' });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Dominadas/ }));
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Elegir ejercicios' }));
+    expect(screen.getByRole('dialog', { name: 'Ejercicios del día Libre' })).toBeInTheDocument();
   });
 });
 

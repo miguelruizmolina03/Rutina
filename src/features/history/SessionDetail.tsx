@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getExercise, getVariant } from '../../domain/catalog';
-import { dayMeta, isFreeDay } from '../../domain/freeDay';
-import { sessionSummary, setsOfSession, weekdayDay } from '../../domain/sessions';
+import { dayMeta } from '../../domain/freeDay';
+import { replacedDay, sessionSummary, setsOfSession } from '../../domain/sessions';
 import type { SetLog } from '../../domain/types';
 import { useData, useStore } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
@@ -54,7 +54,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
         <h1 className="page-title">{day?.name ?? session.dayId}</h1>
         <p className="page-sub detail-date">
           {fmtDateLong(session.date)}
-          {isFreeDay(session.dayId) && weekdayDay(session.date) && `, en vez de ${weekdayDay(session.date)!.name}`}
+          {replacedDay(data, session) && `, en vez de ${replacedDay(data, session)!.name}`}
         </p>
         {session.source === 'legacy' && <p className="tag">Importada de la versión anterior</p>}
       </header>

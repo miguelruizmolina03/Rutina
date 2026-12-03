@@ -116,6 +116,10 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
         </div>
       )}
 
+      {!isFreeDay(day.id) && day.exercises.length === 0 && (
+        <p className="empty free-empty"><strong>Hoy no hay ejercicios</strong>Los has quitado todos de este entreno. Puedes volver a ponerlos.</p>
+      )}
+
       {!isFreeDay(day.id) && skippedToday.length > 0 && (
         <p className="day-skipped">
           <span>Hoy sin {skippedToday.map(e => e.name).join(', ')}.</span>
