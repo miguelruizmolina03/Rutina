@@ -1,6 +1,6 @@
-/* Marca «Sube»: tres discos que crecen sobre una barra (los colores de Lunes, Martes y Miércoles)
+/* Marca «Forge»: tres discos que crecen sobre una barra (los colores de Lunes, Martes y Miércoles)
    y el punto lima del final. La barra toma el color del texto para funcionar en claro y en oscuro. */
-export const BRAND_NAME = 'Sube';
+export const BRAND_NAME = 'Forge';
 
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -14,12 +14,12 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-/** Logotipo completo: discos + «sube». */
+/** Logotipo completo: discos + «forge». */
 export function Brand() {
   return (
     <>
       <BrandMark />
-      <span className="brand-name">sube</span>
+      <span className="brand-name">forge</span>
     </>
   );
 }

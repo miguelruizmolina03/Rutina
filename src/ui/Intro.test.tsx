@@ -18,7 +18,7 @@ describe('entrada animada', () => {
     mockReducedMotion(false);
     const { container } = render(<Intro />);
     expect(container.querySelector('.intro')).not.toBeNull();
-    expect(container.querySelector('.intro-word')?.textContent).toBe('sube');
+    expect(container.querySelector('.intro-word')?.textContent).toBe('forge');
     await waitFor(() => expect(container.querySelector('.intro')).toBeNull(), { timeout: 3000 });
   });
 

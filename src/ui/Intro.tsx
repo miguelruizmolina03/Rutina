@@ -1,5 +1,5 @@
 /* Entrada con el logotipo, al abrir la app: la barra se dibuja, los tres discos suben uno tras otro,
-   aparece el punto lima y entra «sube». Unos 1,6 s; un toque o una tecla la saltan.
+   aparece el punto lima y entra «forge». Unos 1,6 s; un toque o una tecla la saltan.
    Con «reducir movimiento» no se muestra. Mientras tanto la app ya carga debajo. */
 import { useEffect, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, type Variants } from 'motion/react';
@@ -79,7 +79,7 @@ export default function Intro() {
                 <m.circle variants={dot} cx="56" cy="28" r="6" fill="var(--accent)" />
               </svg>
               <span className="intro-word">
-                {'sube'.split('').map((ch, i) => (
+                {'forge'.split('').map((ch, i) => (
                   <m.span key={i} variants={letter} custom={i} className="intro-letter">{ch}</m.span>
                 ))}
               </span>
