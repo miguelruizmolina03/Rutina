@@ -219,3 +219,21 @@
 .person-other-text { display: grid; gap: 2px; min-width: 0; }
 .person-other-text .person-name { font: 800 var(--t-lg)/1.2 var(--f-display); }
 .person-other-text .set-note { display: flex; align-items: center; gap: 6px; }
+
+/* Marcos (bloqueados). El borde de la tarjeta dice la dificultad. */
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.frame-card {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 34px 8px 6px;
+  border-radius: var(--r-inner); border: 1.5px solid var(--tier, var(--stroke-2)); background: var(--surface);
+}
+.frame-card .frame { --fs: 60px; }
+.frame-lock {
+  position: absolute; right: 8px; top: 8px; z-index: 2;
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--text); color: var(--bg); font-size: 12px; box-shadow: 0 0 0 2px var(--surface);
+}
+.tier-facil   { --tier: light-dark(#7FB08F, #3F6F4F); }
+.tier-media   { --tier: light-dark(#6E9BFF, #3E5FA8); }
+.tier-dificil { --tier: #D4A53A; }
+.tier-premium { --tier: #B35CFF; }
+.frame-card.tier-premium { border-color: transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from 210deg, #FF9AD5, #FFE38A, #9BFFCF, #8AD8FF, #C79BFF, #FF9AD5) border-box; }

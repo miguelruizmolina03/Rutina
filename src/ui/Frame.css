@@ -1,0 +1,121 @@
+/* Marcos de perfil. La caja mide --fs; el avatar ocupa el 66 % del centro y el marco el resto. */
+.frame {
+  --fs: 72px;
+  position: relative; display: grid; place-items: center; flex: none;
+  width: var(--fs); height: var(--fs);
+}
+.frame > .frame-avatar {
+  position: relative; z-index: 1;
+  width: 66%; height: 66%;
+  font-size: calc(var(--fs) * .26);
+}
+.frame::before, .frame::after { content: none; position: absolute; pointer-events: none; }
+.frame-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- Fáciles ---- */
+.frame-ring::before { content: ""; inset: 8%; border-radius: 50%; border: 3px solid var(--person-ink); }
+
+.frame-dotted::before { content: ""; inset: 7%; border-radius: 50%; border: 3px dotted var(--person-ink); }
+
+.frame-double::before { content: ""; inset: 10%; border-radius: 50%; border: 2px solid var(--person-ink); }
+.frame-double::after { content: ""; inset: 3%; border-radius: 50%; border: 2px solid var(--person-ink); opacity: .55; }
+
+.frame-hex::before {
+  content: ""; inset: 3%;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: linear-gradient(135deg, var(--person), var(--person-ink));
+}
+.frame-hex > .frame-avatar {
+  width: 72%; height: 72%; border-radius: 0;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+}
+
+/* ---- Medios ---- */
+.frame-neon::before {
+  content: ""; inset: 9%; border-radius: 50%;
+  border: 2px solid #7CF9FF;
+  box-shadow: 0 0 4px #7CF9FF, 0 0 12px #FF4FD8, inset 0 0 6px rgba(124, 249, 255, .8);
+}
+
+.frame-shield > .frame-avatar { width: 56%; height: 56%; margin-top: -4%; }
+
+.frame-pixel::before {
+  content: ""; inset: 5%;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 4px),
+    linear-gradient(135deg, #3BE36B, #128A3A);
+  clip-path: polygon(12% 0, 88% 0, 88% 6%, 94% 6%, 94% 12%, 100% 12%, 100% 88%, 94% 88%, 94% 94%, 88% 94%, 88% 100%, 12% 100%, 12% 94%, 6% 94%, 6% 88%, 0 88%, 0 12%, 6% 12%, 6% 6%, 12% 6%);
+}
+.frame-pixel > .frame-avatar { border-radius: 3px; width: 64%; height: 64%; box-shadow: 0 0 0 2px #0B3D1B; }
+.frame-pixel > .frame-avatar img { image-rendering: pixelated; }
+
+/* ---- Difíciles ---- */
+.frame-crown::before {
+  content: ""; inset: 9%; border-radius: 50%;
+  background: linear-gradient(135deg, #7A5410, #D4A53A 30%, #FFF1B8 48%, #E2B13C 62%, #8A5D0C);
+  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+}
+.frame-crown > .frame-avatar { margin-top: 6%; }
+.frame-crown > .frame-svg { top: -6%; }
+
+/* ---- Forge Pro ---- */
+.frame-aurora::before {
+  content: ""; inset: 2%; border-radius: 50%;
+  background: conic-gradient(#1FD1A5, #4F7CFF, #B35CFF, #FF7AD9, #FFD56B, #1FD1A5);
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 74%, #000 96%, transparent 98%);
+  mask: radial-gradient(closest-side, transparent 72%, #000 74%, #000 96%, transparent 98%);
+  filter: drop-shadow(0 0 4px rgba(179, 92, 255, .6));
+}
+
+.frame-diamond::before {
+  content: ""; inset: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(135deg, #B8F3F0 0%, #FFFFFF 30%, #8AD8FF 50%, #E9EEF2 68%, #6E9BFF 100%);
+}
+.frame-diamond::after {
+  content: ""; inset: 11%;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(10, 30, 60, .35);
+}
+.frame-diamond > .frame-avatar { width: 56%; height: 56%; box-shadow: 0 0 0 2px #fff; }
+
+.frame-galaxy::before {
+  content: ""; inset: 6%; border-radius: 50%;
+  background:
+    radial-gradient(1px 1px at 20% 30%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 75% 20%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 80% 75%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 25% 80%, #fff 99%, transparent),
+    linear-gradient(135deg, #0D2A5C, #4A1F7A 50%, #1B1446);
+  -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 74%);
+  mask: radial-gradient(closest-side, transparent 72%, #000 74%);
+}
+
+.frame-holo::before {
+  content: ""; inset: 5%; border-radius: 50%;
+  background: conic-gradient(from 210deg, #FF9AD5, #FFE38A, #9BFFCF, #8AD8FF, #C79BFF, #FF9AD5);
+  -webkit-mask: radial-gradient(closest-side, transparent 76%, #000 78%, #000 97%, transparent 99%);
+  mask: radial-gradient(closest-side, transparent 76%, #000 78%, #000 97%, transparent 99%);
+}
+
+/* ---- Movimiento (solo si no se pide reducirlo) ---- */
+.frame-spin, .frame-spin-slow { transform-origin: 50% 50%; }
+.frame-flame { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .frame-dotted::before { animation: frame-rot 18s linear infinite; }
+  .frame-spin-slow { animation: frame-rot 24s linear infinite; }
+  .frame-spin { animation: frame-rot 14s linear infinite; }
+  .frame-neon::before { animation: frame-neon 2.4s ease-in-out infinite; }
+  .frame-flame { animation: frame-flicker .9s ease-in-out infinite alternate; }
+  .frame-aurora::before { animation: frame-rot 6s linear infinite; }
+  .frame-holo::before { animation: frame-hue 5s linear infinite; }
+  .frame-twinkle path { animation: frame-twinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .frame-twinkle path:nth-child(2) { animation-delay: .6s; }
+  .frame-twinkle path:nth-child(3) { animation-delay: 1.2s; }
+}
+@keyframes frame-rot { to { transform: rotate(360deg); } }
+@keyframes frame-hue { to { filter: hue-rotate(360deg); } }
+@keyframes frame-neon { 50% { box-shadow: 0 0 2px #7CF9FF, 0 0 6px #FF4FD8, inset 0 0 3px rgba(124, 249, 255, .6); opacity: .8; } }
+@keyframes frame-flicker { from { transform: scaleY(.82) scaleX(1.05); } to { transform: scaleY(1.12) scaleX(.94); } }
+@keyframes frame-twinkle { 0%, 100% { transform: scale(.4); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }

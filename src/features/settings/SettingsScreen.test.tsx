@@ -153,4 +153,18 @@ describe('SettingsScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido abrir esta imagen');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('marcos: ninguno libre; se ven todos con candado y cómo conseguirlos, por dificultad', async () => {
+    setup();
+    await userEvent.click(screen.getAllByRole('button', { name: /Marco: ninguno/ })[0]!);
+    const frames = screen.getByRole('region', { name: 'Marcos' });
+    const items = within(frames).getAllByRole('listitem');
+    expect(items).toHaveLength(15);
+    expect(items.every(li => /bloqueado/.test(li.getAttribute('aria-label') ?? ''))).toBe(true);
+    expect(within(frames).queryAllByRole('radio')).toHaveLength(0);
+    expect(within(frames).getByRole('listitem', { name: 'Marco Aro, bloqueado. Completa tu primer entreno.' })).toBeInTheDocument();
+    expect(within(frames).getByRole('listitem', { name: 'Marco Corona, bloqueado. Invita a 10 amigos.' })).toBeInTheDocument();
+    expect(within(frames).getByRole('listitem', { name: /Marco Diamante, bloqueado. Exclusivo de Forge Pro/ })).toBeInTheDocument();
+    for (const t of ['Fáciles', 'Medios', 'Difíciles', 'Forge Pro']) expect(within(frames).getByRole('heading', { name: t })).toBeInTheDocument();
+  });
 });

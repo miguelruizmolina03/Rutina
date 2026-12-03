@@ -3,7 +3,9 @@ import { LIMITS } from '../../data/schema';
 import { colorLabel, LOCKED_COLORS, PROFILE_COLORS } from '../../domain/colors';
 import type { Profile } from '../../domain/types';
 import { useStore } from '../../state/useApp';
+import { FRAME_TIERS, FRAMES } from '../../domain/frames';
 import { Avatar, PersonName } from '../../ui/Avatar';
+import { Frame } from '../../ui/Frame';
 import { Icon } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
 import { loadImage, PhotoError, type Loaded } from './photo';
@@ -37,6 +39,33 @@ function LockedColors() {
       <p className="set-note">Metálicos y degradados que se desbloquean con retos o con Forge Pro. Muy pronto.</p>
       {group('Con retos', retos)}
       {group('Forge Pro', premium)}
+    </section>
+  );
+}
+
+/** Marcos alrededor de la foto. Ninguno libre por ahora: se ven sobre tu propia foto, con candado. */
+function FramePicker({ profile, id }: { profile: Profile; id: string }) {
+  return (
+    <section className="palette" id={id} aria-label="Marcos">
+      <h3 className="palette-title"><Icon name="sparkle" />Marcos</h3>
+      <p className="set-note">Así quedarían alrededor de tu foto. Se consiguen con retos o con Forge Pro. Muy pronto.</p>
+      {FRAME_TIERS.map(t => (
+        <div key={t.id} className="gem-group">
+          <h4 className={`palette-sub tier-${t.id}`}>{t.label}</h4>
+          <ul className="frames">
+            {FRAMES.filter(f => f.tier === t.id).map(f => (
+              <li key={f.id} className={`frame-card tier-${f.tier}`} aria-label={`Marco ${f.label}, bloqueado. ${f.how}.`}>
+                <Frame id={f.id} profile={profile} />
+                <span className="frame-lock" aria-hidden="true"><Icon name="lock" /></span>
+                <span className="gem-text" aria-hidden="true">
+                  <strong className="gem-name">{f.label}</strong>
+                  <span className="gem-how"><Icon name={f.tier === 'premium' ? 'crown' : f.how.startsWith('Invita') ? 'users-three' : 'barbell'} />{f.how}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
@@ -83,10 +112,11 @@ export function PersonRow({ profile, index, editable = true, isMe = false }: { p
 function EditablePerson({ profile, index, isMe }: { profile: Profile; index: number; isMe: boolean }) {
   const store = useStore();
   const [name, setName] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'color' | 'frame' | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState('');
   const paletteId = useId();
+  const framesId = useId();
   const fileId = useId();
 
   useEffect(() => () => loaded?.release(), [loaded]);
@@ -142,9 +172,13 @@ function EditablePerson({ profile, index, isMe }: { profile: Profile; index: num
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
         />
         <div className="person-tools">
-          <button type="button" className="btn color-btn" aria-expanded={open} aria-controls={paletteId} onClick={() => setOpen(o => !o)}>
+          <button type="button" className="btn color-btn" aria-expanded={open === 'color'} aria-controls={paletteId} onClick={() => setOpen(o => (o === 'color' ? null : 'color'))}>
             <span className="color-dot" aria-hidden="true" />
             <span>Color: {colorLabel(profile.color)}</span>
+            <Icon name="caret-down" className="color-caret" />
+          </button>
+          <button type="button" className="btn color-btn" aria-expanded={open === 'frame'} aria-controls={framesId} onClick={() => setOpen(o => (o === 'frame' ? null : 'frame'))}>
+            <span>Marco: ninguno</span>
             <Icon name="caret-down" className="color-caret" />
           </button>
           <label htmlFor={fileId} className="btn btn-ghost">
@@ -157,7 +191,8 @@ function EditablePerson({ profile, index, isMe }: { profile: Profile; index: num
           )}
         </div>
         {error && <p className="set-error" role="alert"><Icon name="warning" />{error}</p>}
-        {open && <ColorPicker profile={profile} id={paletteId} />}
+        {open === 'color' && <ColorPicker profile={profile} id={paletteId} />}
+        {open === 'frame' && <FramePicker profile={profile} id={framesId} />}
       </div>
       {loaded && <PhotoEditor profile={profile} loaded={loaded} onAccept={accept} onCancel={() => setLoaded(null)} />}
     </li>
