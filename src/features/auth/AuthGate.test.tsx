@@ -87,7 +87,9 @@ describe('login obligatorio', () => {
 
   it('el segundo móvil con datos propios elige juntar antes de entrar', async () => {
     const srv = server();
-    const a = phone(srv);
+    const mine = baseData();
+    addSet(mine, addSession(mine, { dayId: 'lunes', date: '2026-11-23' }), 'prensa', 'prensa.45', 'working', 80, 10);
+    const a = phone(srv, mine);
     let u = await signIn();
     await u.click(await screen.findByRole('button', { name: 'Crear espacio' }));
     const code = (await screen.findByText(/^CODE/)).textContent!;
@@ -103,6 +105,7 @@ describe('login obligatorio', () => {
     await u.type(await screen.findByLabelText('Unirme con el código de la otra persona'), code);
     await u.click(screen.getByRole('button', { name: 'Unirme' }));
     const choice = await screen.findByRole('region', { name: 'Juntar datos' });
+    expect(choice).toHaveTextContent('los entrenos de Ana de este móvil pasan a tu cuenta');
     await u.click(within(choice).getByRole('button', { name: 'Juntar con la nube' }));
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
   });

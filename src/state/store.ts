@@ -160,8 +160,13 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
     }),
     setTheme: (theme: Theme) => update(d => ({ ...d, theme })),
     replaceAll: (data: AppData) => commit(data),
-    /** Borra sesiones y series; las personas (nombre, color y foto) se quedan. */
-    clearAll: () => commit({ ...snapshot.data, sessions: [], sets: [] }),
+    /** Borra sesiones y series (de todos, o solo de una persona); las personas se quedan. */
+    clearAll(onlyProfileId?: string) {
+      const d = snapshot.data;
+      if (!onlyProfileId) { commit({ ...d, sessions: [], sets: [] }); return; }
+      const gone = new Set(d.sessions.filter(s => s.profileId === onlyProfileId).map(s => s.id));
+      commit({ ...d, sessions: d.sessions.filter(s => !gone.has(s.id)), sets: d.sets.filter(x => !gone.has(x.sessionId)) });
+    },
     dismissLoadIssue() {
       snapshot = { ...snapshot, loadIssue: null };
       emit();

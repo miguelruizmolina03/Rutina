@@ -1,6 +1,7 @@
 /* Cómo entra en la app lo que baja de la nube. Gana la última escritura, salvo lo que este móvil
    tiene pendiente de subir: eso se respeta porque al subirse pasará a ser lo último. */
 import type { AppData, Profile, Session, SetLog } from '../../domain/types';
+import { ownProfile } from './own';
 import {
   sessionRow, setRow, toProfile, toSession, toSet, type RemoteBatch, type Table,
 } from './rows';
@@ -75,47 +76,42 @@ export function liveData(batch: RemoteBatch): Live {
   };
 }
 
-export const isEmpty = (live: Live) => live.profiles.length === 0 && live.sessions.length === 0 && live.sets.length === 0;
+/** Sesiones de este móvil que pasarían a la cuenta al juntar: las de la persona elegida aquí y las ya suyas. */
+const fromHere = (local: AppData, me: string) => new Set([local.activeProfileId, me]);
 
-/** Sesiones y series de este móvil que la nube no tiene (o tiene distintas). */
-export function localOnly(local: AppData, cloud: Live): { sessions: number; sets: number } {
+/** Sesiones y series de este móvil (de quien se une) que la nube no tiene (o tiene distintas). */
+export function localOnly(local: AppData, cloud: Live, me: string): { sessions: number; sets: number } {
+  const who = fromHere(local, me);
+  const sessions = local.sessions.filter(s => who.has(s.profileId));
+  const ids = new Set(sessions.map(s => s.id));
   const cloudSessions = new Map(cloud.sessions.map(s => [s.id, sessionRow(s)]));
   const cloudSets = new Map(cloud.sets.map(x => [x.id, setRow(x)]));
   return {
-    sessions: local.sessions.filter(s => { const c = cloudSessions.get(s.id); return !c || !same(c, sessionRow(s)); }).length,
-    sets: local.sets.filter(x => { const c = cloudSets.get(x.id); return !c || !same(c, setRow(x)); }).length,
+    sessions: sessions.filter(s => { const c = cloudSessions.get(s.id); return !c || !same(c, sessionRow({ ...s, profileId: me })); }).length,
+    sets: local.sets.filter(x => ids.has(x.sessionId)).filter(x => { const c = cloudSets.get(x.id); return !c || !same(c, setRow(x)); }).length,
   };
 }
 
 /**
- * Junta lo de este móvil con lo de la nube. Las personas se emparejan por posición (Persona 1 con la primera
- * de la nube…) y se quedan con el nombre y color de la nube. Si una sesión o serie está en los dos lados,
- * gana la de este móvil. Con keepLocal = false se queda solo lo de la nube.
+ * Junta lo de este móvil con lo de la nube al unirse a un espacio. Las personas son las cuentas del espacio
+ * (las de la nube, más la propia si aún no está). Con keepLocal, los entrenos de la persona que estaba elegida
+ * en este móvil pasan a ser de esta cuenta; los de otras personas de este móvil se quedan fuera (son de otra
+ * cuenta). Con keepLocal = false se queda solo lo de la nube.
  */
-export function joinWithCloud(local: AppData, cloud: Live, keepLocal: boolean): AppData {
-  if (cloud.profiles.length === 0) {
-    // La nube no tiene personas: se suben las de este móvil.
-    return keepLocal
-      ? { ...local, sessions: unionById(cloud.sessions, local.sessions), sets: unionById(cloud.sets, local.sets) }
-      : dropOrphans({ ...local, sessions: cloud.sessions, sets: cloud.sets });
-  }
-  const map = new Map<string, string>();
-  const profiles = [...cloud.profiles];
-  local.profiles.forEach((p, i) => {
-    const target = cloud.profiles[i];
-    if (target) map.set(p.id, target.id);
-    else if (keepLocal && profiles.length < 10) { profiles.push(p); map.set(p.id, p.id); }
-  });
-  const activeIndex = local.profiles.findIndex(p => p.id === local.activeProfileId);
-  const activeProfileId = map.get(local.activeProfileId) ?? profiles[Math.max(0, activeIndex)]?.id ?? profiles[0]!.id;
-  if (!keepLocal) return dropOrphans({ ...local, profiles, activeProfileId, sessions: cloud.sessions, sets: cloud.sets });
-  const mine = local.sessions.filter(s => map.has(s.profileId)).map(s => ({ ...s, profileId: map.get(s.profileId)! }));
+export function joinWithCloud(local: AppData, cloud: Live, keepLocal: boolean, me: string, email: string | null): AppData {
+  const profiles = cloud.profiles.some(p => p.id === me) ? [...cloud.profiles] : [...cloud.profiles, ownProfile(me, email, cloud.profiles)];
+  const base: AppData = { ...local, profiles, activeProfileId: me };
+  if (!keepLocal) return dropOrphans({ ...base, sessions: cloud.sessions, sets: cloud.sets });
+  const who = fromHere(local, me);
+  const cloudOwner = new Map(cloud.sessions.map(s => [s.id, s.profileId]));
+  const mine = local.sessions
+    .filter(s => who.has(s.profileId) && (cloudOwner.get(s.id) ?? me) === me)
+    .map(s => (s.profileId === me ? s : { ...s, profileId: me }));
+  const ids = new Set(mine.map(s => s.id));
   return dropOrphans({
-    ...local,
-    profiles,
-    activeProfileId: profiles.some(p => p.id === activeProfileId) ? activeProfileId : profiles[0]!.id,
+    ...base,
     sessions: unionById(cloud.sessions, mine),
-    sets: unionById(cloud.sets, local.sets),
+    sets: unionById(cloud.sets, local.sets.filter(x => ids.has(x.sessionId))),
   });
 }
 

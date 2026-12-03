@@ -56,11 +56,13 @@ Para probar en tu ordenador: copia `.env.example` como `.env.local`, rellena los
 
 La app no se puede usar sin entrar: lo primero que aparece es la pantalla de login.
 
-1. **Primer móvil** (el que tenga los datos buenos): entrar → **Crear espacio**. Lo que había en el móvil se sube.
+**Cada cuenta es una persona.** Las personas del espacio son sus cuentas: al crear el espacio o unirse, se crea la persona de esa cuenta con el nombre del email (por ejemplo, `miguel.ruiz@…` → «Miguel»). Cada uno ve los entrenos de todos, pero solo puede cambiar los suyos: su nombre, color y foto, y sus sesiones y series. Lo impone Supabase (RLS), no solo la app.
+
+1. **Primer móvil**: entrar → **Crear espacio**. Los entrenos de la persona que estaba elegida en el móvil pasan a esa cuenta.
 2. Ahí aparece un **código** de 12 caracteres. Pásaselo a la otra persona.
 3. **Segundo móvil**: entrar con su cuenta → escribir el código en la pantalla del espacio → **Unirme**.
    - Si ese móvil no tenía entrenos, recibe los del espacio y listo.
-   - Si tenía, pregunta: **Juntar con la nube** (recomendado) o **Usar solo lo de la nube**. Al juntar, la persona 1 de ese móvil pasa a ser la persona 1 del espacio, y la 2, la 2.
+   - Si tenía, pregunta: **Juntar con la nube** (recomendado) o **Usar solo lo de la nube**. Al juntar, los entrenos de la persona elegida en ese móvil pasan a su cuenta; los de otras personas del móvil no se suben (se guarda una copia aparte).
 
 A partir de ahí cada serie se guarda al momento en el móvil y se sube en un par de segundos. Sin cobertura en el gimnasio no pasa nada: se sube sola al volver la red. Lo que apunta el otro aparece al abrir la app, al volver a ella o cada 30 segundos mientras está abierta.
 
@@ -74,9 +76,10 @@ Móvil ──(guarda al instante)──▶ localStorage
   └──(por detrás, cuando hay red)──▶ Supabase: spaces · space_members · profiles · sessions · set_logs
 ```
 
-- **Espacio:** los datos pertenecen a un espacio y cada cuenta es miembro de uno. Las políticas RLS solo dejan leer y escribir a los miembros.
+- **Espacio:** los datos pertenecen a un espacio y cada cuenta es miembro de uno. Las políticas RLS dejan leer a los miembros y escribir a cada uno solo lo suyo (`profiles.id` = id de la cuenta).
+- **Personas = cuentas:** al ejecutar `schema.sql`, lo que no es de ningún miembro (personas de antes, o de quien se fue a otro espacio) se marca como borrado con sus sesiones y series.
 - **Nada se borra de verdad:** borrar una serie le pone `deleted_at`, para que el borrado llegue también al otro móvil.
-- **Conflictos:** si los dos cambian lo mismo, gana el último en guardarse. Cada uno apunta sus series, así que en la práctica no pasa.
+- **Conflictos:** no los hay entre cuentas, porque cada una solo escribe lo suyo. Si la misma cuenta cambia lo mismo en dos móviles, gana el último en guardarse.
 - El tema (claro u oscuro) y quién está seleccionado arriba son de cada móvil y no se sincronizan.
 
 ## A tener en cuenta

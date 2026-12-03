@@ -8,7 +8,8 @@
 import { parseAppData } from '../schema';
 import type { AppData } from '../../domain/types';
 import { diffData } from './diff';
-import { applyRemote, isEmpty, joinWithCloud, liveData, localOnly } from './merge';
+import { isMine, ownProfile, sessionOwners } from './own';
+import { applyRemote, joinWithCloud, liveData, localOnly } from './merge';
 import { CloudError, type CloudSpace, type CloudUser, type Remote } from './remote';
 import { changeKey, emptyBatch, parseRemoteRows, TABLES, type Change, type RemoteBatch } from './rows';
 import { BACKUP_KEY, freshState, loadSyncState, saveSyncState, type Cursors, type SyncState } from './syncState';
@@ -23,7 +24,8 @@ export interface SyncTarget {
 export type SyncPhase = 'starting' | 'signed-out' | 'no-space' | 'choice' | 'syncing' | 'synced' | 'offline' | 'error';
 
 export interface SyncChoice {
-  local: { sessions: number; sets: number };
+  /** name: la persona elegida en este móvil, cuyos entrenos pasarían a esta cuenta. */
+  local: { sessions: number; sets: number; name: string };
   cloud: { sessions: number; profiles: string[] };
 }
 
@@ -32,6 +34,8 @@ export interface SyncStatus {
   /** Hay una operación del usuario en marcha (entrar, crear o unirse a un espacio…). */
   busy: boolean;
   email: string | null;
+  /** Cuenta que ha entrado: es la persona que este móvil puede editar. */
+  userId: string | null;
   joinCode: string | null;
   pending: number;
   lastSyncAt: string | null;
@@ -65,7 +69,7 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
   let state: SyncState = loadSyncState(opts.storage);
   const pending = new Map<string, Change>(state.pending.map(c => [changeKey(c), c]));
   let status: SyncStatus = {
-    phase: 'starting', busy: false, email: null, joinCode: state.joinCode, pending: pending.size,
+    phase: 'starting', busy: false, email: null, userId: null, joinCode: state.joinCode, pending: pending.size,
     lastSyncAt: state.lastSyncAt, message: null, choice: null,
   };
   const listeners = new Set<() => void>();
@@ -94,11 +98,19 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
 
   /* ---- Enlace con el store ---- */
 
+  /** Solo lo de esta cuenta se sube; lo de los demás es de solo lectura (y RLS lo rechazaría). */
+  function ownChanges(changes: Change[], datas: AppData[]): Change[] {
+    const me = state.userId;
+    if (!me) return [];
+    const owners = sessionOwners(datas, [...pending.values(), ...changes]);
+    return changes.filter(c => isMine(c, me, owners));
+  }
+
   function onTargetChange() {
     if (!base) return;
     const data = target.getSnapshot().data;
     if (applying) { base = data; return; }
-    const changes = diffData(base, data, clock().toISOString());
+    const changes = ownChanges(diffData(base, data, clock().toISOString()), [base, data]);
     base = data;
     if (changes.length === 0) return;
     for (const c of changes) pending.set(changeKey(c), c);
@@ -110,6 +122,15 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
   function link() {
     base = target.getSnapshot().data;
     unsubTarget ??= target.subscribe(onTargetChange);
+    ensureMe();
+  }
+
+  /** La persona de esta cuenta tiene que existir (si la nube aún no la tiene, se crea aquí y se sube). */
+  function ensureMe() {
+    const me = state.userId;
+    const data = target.getSnapshot().data;
+    if (!me || data.profiles.some(p => p.id === me)) return;
+    target.replaceAll({ ...data, profiles: [...data.profiles, ownProfile(me, status.email, data.profiles)], activeProfileId: me });
   }
 
   function unlink() {
@@ -135,6 +156,9 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
   }
 
   async function pushPending(spaceId: string) {
+    // Pendientes de otra persona (p. ej. de antes de que cada cuenta fuera una persona) no se suben nunca.
+    const mineOnly = new Set(ownChanges([...pending.values()], [target.getSnapshot().data]).map(changeKey));
+    for (const k of [...pending.keys()]) if (!mineOnly.has(k)) pending.delete(k);
     const batch = [...pending.values()];
     if (batch.length === 0) return;
     for (const table of TABLES) {
@@ -241,21 +265,22 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
     if (gen !== generation) return;
     const live = liveData(batch);
     const local = target.getSnapshot().data;
-    const only = localOnly(local, live);
-    if (isEmpty(live) || (only.sessions === 0 && only.sets === 0)) {
-      await finishLink(joinWithCloud(local, live, true), live, cursors);
+    const only = localOnly(local, live, state.userId!);
+    if ((live.sessions.length === 0 && live.sets.length === 0) || (only.sessions === 0 && only.sets === 0)) {
+      await finishLink(joinWithCloud(local, live, true, state.userId!, status.email), live, cursors);
       return;
     }
     choiceCloud = { live, cursors };
     setStatus({
       phase: 'choice',
-      choice: { local: only, cloud: { sessions: live.sessions.length, profiles: live.profiles.map(p => p.name) } },
+      choice: { local: { ...only, name: local.profiles.find(p => p.id === local.activeProfileId)?.name ?? '' }, cloud: { sessions: live.sessions.length, profiles: live.profiles.map(p => p.name) } },
     });
   }
 
   async function finishLink(joined: AppData, live: ReturnType<typeof liveData>, cursors: Cursors) {
     pending.clear();
-    for (const c of diffData(cloudAsData(joined, live), joined, clock().toISOString())) pending.set(changeKey(c), c);
+    const cloud = cloudAsData(joined, live);
+    for (const c of ownChanges(diffData(cloud, joined, clock().toISOString()), [cloud, joined])) pending.set(changeKey(c), c);
     state = { ...state, cursors };
     persist();
     if (joined !== target.getSnapshot().data) applyFromCloud(joined);
@@ -268,7 +293,7 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
   /* ---- Arranque ---- */
 
   async function enter(user: CloudUser, gen: number) {
-    setStatus({ email: user.email, message: null });
+    setStatus({ email: user.email, userId: user.id, message: null });
     if (state.userId !== user.id) {
       pending.clear();
       state = freshState(user.id);
@@ -370,7 +395,7 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
       pending.clear();
       state = freshState();
       persist();
-      setStatus({ phase: 'signed-out', email: null, joinCode: null, lastSyncAt: null, message: null, choice: null });
+      setStatus({ phase: 'signed-out', email: null, userId: null, joinCode: null, lastSyncAt: null, message: null, choice: null });
     },
 
     createSpace: () => guarded(async gen => {
@@ -392,10 +417,9 @@ export function createSyncEngine(target: SyncTarget, remote: Remote, opts: SyncO
       if (!choiceCloud) return;
       const { live, cursors } = choiceCloud;
       const local = target.getSnapshot().data;
-      if (!keepLocal) {
-        try { opts.storage?.setItem(BACKUP_KEY, JSON.stringify(local)); } catch { /* sin espacio */ }
-      }
-      await finishLink(joinWithCloud(local, live, keepLocal), live, cursors);
+      // Copia de lo que había: con «solo la nube» se pierde todo lo local y al juntar, lo de otras personas.
+      try { opts.storage?.setItem(BACKUP_KEY, JSON.stringify(local)); } catch { /* sin espacio */ }
+      await finishLink(joinWithCloud(local, live, keepLocal, state.userId!, status.email), live, cursors);
     }),
 
     syncNow: (): Promise<void> => (base ? sync() : resume()),

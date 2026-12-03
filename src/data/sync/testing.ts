@@ -1,6 +1,8 @@
 /* Solo para pruebas: un «Supabase» en memoria con espacios, miembros, RLS simplificada y hora de servidor,
    y almacenamiento en memoria para simular varios móviles. */
 import { CloudError, type CloudSpace, type CloudUser, type Remote } from './remote';
+import type { ProfileColor } from '../../domain/colors';
+import { ownProfile } from './own';
 import { TABLES, type RowOf, type Table } from './rows';
 
 export class MemoryStorage implements Storage {
@@ -35,6 +37,22 @@ export function createFakeServer() {
 
   function addUser(email: string, password: string) {
     users.set(email, { id: `u-${users.size + 1}`, password });
+  }
+
+  const emailOf = (uid: string) => [...users].find(([, u]) => u.id === uid)?.[0] ?? '';
+
+  /** Como ensure_profile de schema.sql: la persona de la cuenta en el espacio. */
+  function ensureProfile(spaceId: string, uid: string) {
+    const key = `${spaceId}:${uid}`;
+    const existing = tables.profiles.get(key);
+    if (existing && !existing.deleted_at) return;
+    const others = [...tables.profiles.entries()].filter(([k, r]) => k.startsWith(`${spaceId}:`) && !r.deleted_at && r.id !== uid).map(([, r]) => r);
+    const own = ownProfile(uid, emailOf(uid), others.map(r => ({ id: r.id, name: String(r.name), color: r.color as ProfileColor })));
+    const used = new Set(others.map(r => r.position as number));
+    const position = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(n => !used.has(n)) ?? 9;
+    tables.profiles.set(key, existing
+      ? { ...existing, deleted_at: null, server_updated_at: tick() }
+      : { id: uid, name: own.name, color: own.color, photo: null, position, deleted_at: null, space_id: spaceId, server_updated_at: tick() });
   }
 
   /** Un móvil: su propia sesión iniciada contra el mismo servidor. */
@@ -89,18 +107,25 @@ export function createFakeServer() {
       async createSpace() {
         const u = need();
         const existing = spaceOf(u.id);
-        if (existing) return existing;
+        if (existing) { ensureProfile(existing.id, u.id); return existing; }
         const id = `space-${spaces.size + 1}`;
         const joinCode = `CODE${++codes}ABCDEF`;
         spaces.set(id, { joinCode, members: [u.id] });
+        ensureProfile(id, u.id);
         return { id, joinCode };
       },
       async joinSpace(code) {
         const u = need();
         const entry = [...spaces].find(([, s]) => s.joinCode === code.trim().toUpperCase());
         if (!entry) throw new CloudError('not-found', 'No hay ningún espacio con ese código.');
-        for (const s of spaces.values()) s.members = s.members.filter(m => m !== u.id);
-        entry[1].members.push(u.id);
+        for (const [sid, s] of spaces) {
+          if (sid === entry[0] || !s.members.includes(u.id)) continue;
+          s.members = s.members.filter(m => m !== u.id);
+          const mine = tables.profiles.get(`${sid}:${u.id}`);
+          if (mine) tables.profiles.set(`${sid}:${u.id}`, { ...mine, deleted_at: new Date(clock).toISOString(), server_updated_at: tick() });
+        }
+        if (!entry[1].members.includes(u.id)) entry[1].members.push(u.id);
+        ensureProfile(entry[0], u.id);
         return { id: entry[0], joinCode: entry[1].joinCode };
       },
       async pull(spaceId, table, since) {
@@ -112,6 +137,19 @@ export function createFakeServer() {
       },
       async push<T extends Table>(spaceId: string, table: T, rows: RowOf[T][]) {
         member(spaceId);
+        const uid = me!.id;
+        // RLS: cada cuenta solo crea y modifica lo suyo (también al pisar una fila existente).
+        const owner = (t: Table, r: Record<string, unknown>): string | undefined => {
+          if (t === 'profiles') return r.id as string;
+          if (t === 'sessions') return r.profile_id as string;
+          return tables.sessions.get(`${spaceId}:${r.session_id as string}`)?.profile_id as string | undefined;
+        };
+        for (const r of rows as unknown as Record<string, unknown>[]) {
+          const existing = tables[table].get(`${spaceId}:${r.id as string}`);
+          if (owner(table, r) !== uid || (existing && owner(table, existing) !== uid)) {
+            throw new CloudError('server', `new row violates row-level security policy for table "${table}"`);
+          }
+        }
         for (const r of rows) tables[table].set(`${spaceId}:${r.id}`, { ...(structuredClone(r) as unknown as StoredRow), space_id: spaceId, server_updated_at: tick() });
       },
     };

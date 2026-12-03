@@ -4,6 +4,8 @@ import { dayMeta } from '../../domain/freeDay';
 import { replacedDay, sessionSummary, setsOfSession } from '../../domain/sessions';
 import type { SetLog } from '../../domain/types';
 import { useData, useStore } from '../../state/useApp';
+import { useCanEdit } from '../../state/useSync';
+import { PersonName } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { fmtDateLong, fmtDuration, fmtSet, fmtVolume } from '../../ui/format';
 import { toast } from '../../ui/toast';
@@ -16,6 +18,8 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
   const store = useStore();
   const session = data.sessions.find(s => s.id === sessionId);
   const [editing, setEditing] = useState(false);
+  const canEdit = useCanEdit(session?.profileId ?? '');
+  const owner = data.profiles.find(p => p.id === session?.profileId);
 
   if (!session) {
     return (
@@ -67,11 +71,15 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
         )}
       </ul>
 
+      {canEdit ? (
       <div className="detail-tools">
         <button type="button" className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing} onClick={() => setEditing(e => !e)}>
           <Icon name={editing ? 'check' : 'pencil-simple'} />{editing ? 'Listo' : 'Editar series'}
         </button>
       </div>
+      ) : (
+        <p className="day-note"><Icon name="lock" />Sesión de {owner ? <PersonName profile={owner} /> : 'otra persona'}: solo puede cambiarla su cuenta.</p>
+      )}
 
       <div className="detail-blocks">
         {[...byExercise.entries()].map(([exerciseId, list]) => {
@@ -89,7 +97,7 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
                   {multi && groups.length === 1 && <p className="detail-variant">{getVariant(exerciseId, groups[0]!.variantId)?.name}</p>}
                 </div>
               </div>
-              {editing ? (
+              {editing && canEdit ? (
                 <>
                   <ol className="set-table detail-edit" aria-label={`Series de ${ex?.name ?? exerciseId}`}>
                     {list.map(x => (
@@ -147,9 +155,11 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
         })}
       </div>
 
-      <button type="button" className="btn btn-ghost btn-danger" onClick={remove}>
-        <Icon name="trash" />Borrar sesión
-      </button>
+      {canEdit && (
+        <button type="button" className="btn btn-ghost btn-danger" onClick={remove}>
+          <Icon name="trash" />Borrar sesión
+        </button>
+      )}
     </div>
   );
 }

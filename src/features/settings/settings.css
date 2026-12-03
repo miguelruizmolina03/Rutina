@@ -213,3 +213,9 @@
 .person-row .person-fields { display: contents; }
 .person-row .person-tools, .person-row .palette, .person-row .set-error { grid-column: 1 / -1; }
 .palette-classic > legend { margin-bottom: 12px; }
+
+/* Persona de otra cuenta: solo lectura. */
+.person-other { align-items: center; }
+.person-other-text { display: grid; gap: 2px; min-width: 0; }
+.person-other-text .person-name { font: 800 var(--t-lg)/1.2 var(--f-display); }
+.person-other-text .set-note { display: flex; align-items: center; gap: 6px; }

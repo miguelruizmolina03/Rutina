@@ -3,7 +3,7 @@ import { LIMITS } from '../../data/schema';
 import { colorLabel, LOCKED_COLORS, PROFILE_COLORS } from '../../domain/colors';
 import type { Profile } from '../../domain/types';
 import { useStore } from '../../state/useApp';
-import { Avatar } from '../../ui/Avatar';
+import { Avatar, PersonName } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
 import { loadImage, PhotoError, type Loaded } from './photo';
@@ -62,7 +62,25 @@ function ColorPicker({ profile, id }: { profile: Profile; id: string }) {
   );
 }
 
-export function PersonRow({ profile, index }: { profile: Profile; index: number }) {
+/** Persona de otra cuenta: se ve, pero solo su cuenta la puede cambiar. */
+function OtherPerson({ profile }: { profile: Profile }) {
+  return (
+    <li className={`person-row person-other person-${profile.color}`}>
+      <Avatar profile={profile} className="avatar-lg" />
+      <div className="person-other-text">
+        <PersonName profile={profile} />
+        <span className="set-note"><Icon name="lock" />Solo su cuenta puede cambiar su nombre, color y foto.</span>
+      </div>
+    </li>
+  );
+}
+
+export function PersonRow({ profile, index, editable = true, isMe = false }: { profile: Profile; index: number; editable?: boolean; isMe?: boolean }) {
+  if (!editable) return <OtherPerson profile={profile} />;
+  return <EditablePerson profile={profile} index={index} isMe={isMe} />;
+}
+
+function EditablePerson({ profile, index, isMe }: { profile: Profile; index: number; isMe: boolean }) {
   const store = useStore();
   const [name, setName] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -115,7 +133,7 @@ export function PersonRow({ profile, index }: { profile: Profile; index: number 
         <input
           className="text-input person-input"
           type="text"
-          aria-label={`Nombre de la persona ${index + 1}`}
+          aria-label={isMe ? 'Tu nombre' : `Nombre de la persona ${index + 1}`}
           maxLength={LIMITS.nameMax}
           autoComplete="off"
           value={name ?? profile.name}

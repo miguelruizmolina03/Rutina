@@ -2,7 +2,8 @@
 -- Se ejecuta una vez en el SQL Editor del proyecto. Es idempotente: se puede volver a lanzar sin romper nada.
 --
 -- Modelo: los datos (personas, sesiones y series) pertenecen a un «espacio». Cada cuenta entra en un espacio
--- (crea uno o se une con su código), así dos cuentas comparten la misma rutina e historial.
+-- (crea uno o se une con su código) y es una persona de ese espacio: todos ven lo de todos y cada uno
+-- solo cambia lo suyo.
 -- Row Level Security en todas las tablas: solo los miembros del espacio leen y escriben sus filas.
 -- Nada se borra de verdad: deleted_at marca el borrado para que llegue también al otro móvil.
 
@@ -136,6 +137,17 @@ drop policy if exists "miembros ven a los miembros" on public.space_members;
 create policy "miembros ven a los miembros" on public.space_members
   for select to authenticated using (public.is_space_member(space_id));
 
+-- ¿Es de la cuenta actual esta sesión? (para las series). security definer por la misma razón.
+create or replace function public.owns_session(s uuid, sid text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sessions x
+    where x.space_id = s and x.id = sid and x.profile_id = auth.uid()::text
+  );
+$$;
+
+-- Cada cuenta es una persona del espacio (profiles.id = id de la cuenta).
+-- Todos los miembros leen todo; cada uno solo crea y modifica lo suyo: su persona, sus sesiones y sus series.
 do $$
 declare t text;
 begin
@@ -143,29 +155,71 @@ begin
     execute format('drop policy if exists "miembros leen" on public.%I', t);
     execute format('create policy "miembros leen" on public.%I for select to authenticated using (public.is_space_member(space_id))', t);
     execute format('drop policy if exists "miembros crean" on public.%I', t);
-    execute format('create policy "miembros crean" on public.%I for insert to authenticated with check (public.is_space_member(space_id))', t);
     execute format('drop policy if exists "miembros modifican" on public.%I', t);
-    execute format('create policy "miembros modifican" on public.%I for update to authenticated using (public.is_space_member(space_id)) with check (public.is_space_member(space_id))', t);
+    execute format('drop policy if exists "cada uno crea lo suyo" on public.%I', t);
+    execute format('drop policy if exists "cada uno modifica lo suyo" on public.%I', t);
   end loop;
 end $$;
 
+create policy "cada uno crea lo suyo" on public.profiles for insert to authenticated
+  with check (public.is_space_member(space_id) and id = auth.uid()::text);
+create policy "cada uno modifica lo suyo" on public.profiles for update to authenticated
+  using (public.is_space_member(space_id) and id = auth.uid()::text)
+  with check (public.is_space_member(space_id) and id = auth.uid()::text);
+
+create policy "cada uno crea lo suyo" on public.sessions for insert to authenticated
+  with check (public.is_space_member(space_id) and profile_id = auth.uid()::text);
+create policy "cada uno modifica lo suyo" on public.sessions for update to authenticated
+  using (public.is_space_member(space_id) and profile_id = auth.uid()::text)
+  with check (public.is_space_member(space_id) and profile_id = auth.uid()::text);
+
+create policy "cada uno crea lo suyo" on public.set_logs for insert to authenticated
+  with check (public.is_space_member(space_id) and public.owns_session(space_id, session_id));
+create policy "cada uno modifica lo suyo" on public.set_logs for update to authenticated
+  using (public.is_space_member(space_id) and public.owns_session(space_id, session_id))
+  with check (public.is_space_member(space_id) and public.owns_session(space_id, session_id));
+
 -- ---------------------------------------------------------------- Funciones que llama la app
 
--- Espacio de la cuenta: el que ya tiene o uno nuevo.
+-- La persona de una cuenta en un espacio: se crea con el nombre del email y el primer color libre,
+-- o se recupera si estaba marcada como borrada. Solo la usan las funciones de abajo.
+create or replace function public.ensure_profile(s uuid, u uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  nm text;
+  col text;
+  pos int;
+begin
+  -- «miguel.ruiz@…» → «Miguel». Cada uno puede cambiarlo luego en Ajustes.
+  select left(nullif(initcap(regexp_replace(split_part(a.email, '@', 1), '[._+-].*$', '')), ''), 24) into nm
+    from auth.users a where a.id = u;
+  select c into col from unnest(array['lime', 'sky', 'coral', 'violet', 'orange', 'mint', 'pink', 'blue', 'yellow', 'teal', 'sand', 'stone']) with ordinality as l(c, n)
+   where c not in (select p.color from public.profiles p where p.space_id = s and p.deleted_at is null and p.id <> u::text)
+   order by n limit 1;
+  select coalesce(min(g), 9) into pos from generate_series(0, 9) g
+   where g not in (select p.position from public.profiles p where p.space_id = s and p.deleted_at is null and p.id <> u::text);
+  insert into public.profiles (space_id, id, name, color, position)
+    values (s, u::text, coalesce(nm, 'Persona'), coalesce(col, 'lime'), pos)
+  on conflict (space_id, id) do update set deleted_at = null where public.profiles.deleted_at is not null;
+end $$;
+
+-- Espacio de la cuenta: el que ya tiene o uno nuevo. Siempre con su persona.
 create or replace function public.create_space() returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare s uuid;
 begin
   if auth.uid() is null then raise exception 'Hace falta iniciar sesión'; end if;
   select m.space_id into s from public.space_members m where m.user_id = auth.uid() order by m.joined_at limit 1;
-  if s is not null then return s; end if;
-  insert into public.spaces default values returning id into s;
-  insert into public.space_members (space_id, user_id) values (s, auth.uid());
+  if s is null then
+    insert into public.spaces default values returning id into s;
+    insert into public.space_members (space_id, user_id) values (s, auth.uid());
+  end if;
+  perform public.ensure_profile(s, auth.uid());
   return s;
 end $$;
 
 -- Unirse al espacio de la otra persona con su código. Una cuenta solo está en un espacio:
--- si ya estaba en otro, lo deja (sus datos siguen allí).
+-- si ya estaba en otro, lo deja y su persona de allí se marca como borrada (sus entrenos siguen allí).
 create or replace function public.join_space(code text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare s uuid;
@@ -173,14 +227,45 @@ begin
   if auth.uid() is null then raise exception 'Hace falta iniciar sesión'; end if;
   select sp.id into s from public.spaces sp where sp.join_code = upper(trim(code));
   if s is null then raise exception 'Código no válido' using errcode = 'P0002'; end if;
+  update public.profiles p set deleted_at = now()
+   where p.id = auth.uid()::text and p.space_id <> s and p.deleted_at is null;
   delete from public.space_members m where m.user_id = auth.uid() and m.space_id <> s;
   insert into public.space_members (space_id, user_id) values (s, auth.uid()) on conflict do nothing;
+  perform public.ensure_profile(s, auth.uid());
   return s;
 end $$;
 
 revoke all on function public.create_space() from public, anon;
 revoke all on function public.join_space(text) from public, anon;
 revoke all on function public.is_space_member(uuid) from public, anon;
+revoke all on function public.owns_session(uuid, text) from public, anon;
+revoke all on function public.ensure_profile(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.create_space() to authenticated;
 grant execute on function public.join_space(text) to authenticated;
 grant execute on function public.is_space_member(uuid) to authenticated;
+grant execute on function public.owns_session(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------- Personas = cuentas del espacio
+
+-- Lo que no es de ningún miembro (personas de antes de este cambio, o de quien dejó el espacio)
+-- se marca como borrado, con sus sesiones y series, para que desaparezca también de los móviles.
+update public.set_logs x set deleted_at = now()
+ where x.deleted_at is null and not exists (
+   select 1 from public.sessions s join public.space_members m on m.space_id = s.space_id and m.user_id::text = s.profile_id
+    where s.space_id = x.space_id and s.id = x.session_id);
+update public.sessions s set deleted_at = now()
+ where s.deleted_at is null and not exists (
+   select 1 from public.space_members m where m.space_id = s.space_id and m.user_id::text = s.profile_id);
+update public.profiles p set deleted_at = now()
+ where p.deleted_at is null and not exists (
+   select 1 from public.space_members m where m.space_id = p.space_id and m.user_id::text = p.id);
+
+-- Cada miembro tiene su persona.
+do $$
+declare m record;
+begin
+  for m in select space_id, user_id from public.space_members loop
+    perform public.ensure_profile(m.space_id, m.user_id);
+  end loop;
+end $$;
+

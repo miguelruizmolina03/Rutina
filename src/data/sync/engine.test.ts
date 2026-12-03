@@ -61,7 +61,11 @@ describe('sincronización', () => {
     addSet(start, s, 'jalon-pecho', 'jalon-pecho.ancho', 'working', 40, null);
     const a = await signedInWithSpace(server, start);
     const spaceId = [...server.spaces.keys()][0]!;
-    expect(server.live(spaceId, 'profiles')).toHaveLength(2);
+    // Las dos personas de este móvil se cambian por la de la cuenta, que se queda sus entrenos.
+    expect(a.data().profiles).toEqual([{ id: 'u-1', name: 'Miguel', color: 'lime' }]);
+    expect(a.data().activeProfileId).toBe('u-1');
+    expect(server.live(spaceId, 'profiles')).toHaveLength(1);
+    expect(server.live(spaceId, 'sessions').map(r => r.profile_id)).toEqual(['u-1']);
     expect(server.live(spaceId, 'set_logs')).toHaveLength(1);
 
     const b = phone(server);
@@ -69,8 +73,11 @@ describe('sincronización', () => {
     await b.engine.signIn('dani@x.es', 'otra-contraseña');
     await b.engine.joinSpace(a.engine.getStatus().joinCode!.toLowerCase());
     expect(b.phase()).toBe('synced'); // este móvil no tenía entrenos: no pregunta
-    expect(b.data().profiles.map(p => p.id)).toEqual(a.data().profiles.map(p => p.id));
+    expect(b.data().profiles.map(p => [p.id, p.name])).toEqual([['u-1', 'Miguel'], ['u-2', 'Dani']]);
+    expect(b.data().activeProfileId).toBe('u-2');
     expect(b.data().sets.map(x => x.kg)).toEqual([40]);
+    await a.engine.syncNow();
+    expect(a.data().profiles.map(p => p.id)).toEqual(['u-1', 'u-2']);
   });
 
   it('lo que apunta uno le llega al otro, también los borrados', async () => {
@@ -81,8 +88,8 @@ describe('sincronización', () => {
     await b.engine.signIn('dani@x.es', 'otra-contraseña');
     await b.engine.joinSpace(a.engine.getStatus().joinCode!);
 
-    const p2 = b.data().profiles[1]!.id;
-    const set = b.store.logSet({ profileId: p2, ...jalon, type: 'working', kg: 35, reps: 12 });
+    const dani = b.engine.getStatus().userId!;
+    const set = b.store.logSet({ profileId: dani, ...jalon, type: 'working', kg: 35, reps: 12 });
     expect(b.engine.getStatus().pending).toBe(2); // sesión + serie
     await b.engine.syncNow();
     expect(b.engine.getStatus().pending).toBe(0);
@@ -91,10 +98,13 @@ describe('sincronización', () => {
     expect(a.data().sets).toEqual([set]);
     expect(a.engine.getStatus().pending).toBe(0); // lo que baja no se vuelve a subir
 
-    a.store.updateSet(set.id, { kg: 37.5 });
-    await a.engine.syncNow();
+    // Lo de Dani solo lo cambia Dani: si Miguel lo tocara en su móvil, no se sube.
+    a.store.updateSet(set.id, { kg: 99 });
+    expect(a.engine.getStatus().pending).toBe(0);
+    b.store.updateSet(set.id, { kg: 37.5 });
     await b.engine.syncNow();
-    expect(b.data().sets[0]!.kg).toBe(37.5);
+    await a.engine.syncNow();
+    expect(a.data().sets[0]!.kg).toBe(37.5);
 
     b.store.deleteSet(set.id);
     await b.engine.syncNow();
@@ -107,7 +117,7 @@ describe('sincronización', () => {
     const server = setup();
     const a = await signedInWithSpace(server);
     server.server.online = false;
-    a.store.logSet({ profileId: a.data().profiles[0]!.id, ...jalon, type: 'working', kg: 40, reps: 10 });
+    a.store.logSet({ profileId: a.engine.getStatus().userId!, ...jalon, type: 'working', kg: 40, reps: 10 });
     await a.engine.syncNow();
     expect(a.engine.getStatus()).toMatchObject({ phase: 'offline', pending: 2 });
     expect(JSON.parse(a.storage.getItem(SYNC_KEY)!).pending).toHaveLength(2);
@@ -133,7 +143,7 @@ describe('sincronización', () => {
     await a.engine.syncNow();
 
     const own = baseData();
-    addSet(own, addSession(own, { id: 's-b', dayId: 'martes', date: '2026-11-28', profileId: own.profiles[1]!.id }), 'press-militar', 'press-militar.mancuernas', 'working', 20, 8);
+    addSet(own, addSession(own, { id: 's-b', dayId: 'martes', date: '2026-11-28' }), 'press-militar', 'press-militar.mancuernas', 'working', 20, 8);
     const b = phone(server, own);
     await until(() => b.phase() === 'signed-out');
     await b.engine.signIn('dani@x.es', 'otra-contraseña');
@@ -142,7 +152,7 @@ describe('sincronización', () => {
 
     await b.engine.resolveChoice(true);
     expect(b.phase()).toBe('synced');
-    expect(b.data().sessions.find(s => s.id === 's-b')!.profileId).toBe(a.data().profiles[1]!.id);
+    expect(b.data().sessions.find(s => s.id === 's-b')!.profileId).toBe('u-2');
     await a.engine.syncNow();
     expect(a.data().sets.map(x => x.kg).sort()).toEqual([20, 40]);
   });
@@ -201,5 +211,35 @@ describe('sincronización', () => {
     await b.engine.syncNow();
     expect(b.data().sessions.some(s => s.id === old.id)).toBe(false);
   });
-});
 
+  it('cada uno solo cambia lo suyo: lo de los demás no se sube aunque se toque en el móvil', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    const b = phone(server);
+    await until(() => b.phase() === 'signed-out');
+    await b.engine.signIn('dani@x.es', 'otra-contraseña');
+    await b.engine.joinSpace(a.engine.getStatus().joinCode!);
+    await a.engine.syncNow();
+
+    a.store.renameProfile('u-2', 'Otro');
+    a.store.setProfileColor('u-1', 'coral');
+    expect(a.engine.getStatus().pending).toBe(1);
+    await a.engine.syncNow();
+    expect(a.phase()).toBe('synced');
+    await b.engine.syncNow();
+    expect(b.data().profiles.map(p => [p.name, p.color])).toEqual([['Miguel', 'coral'], ['Dani', 'sky']]);
+  });
+
+  it('pendientes de antes que no son de esta cuenta se descartan en vez de bloquear la cola', async () => {
+    const server = setup();
+    const a = await signedInWithSpace(server);
+    const raw = JSON.parse(a.storage.getItem(SYNC_KEY)!);
+    raw.pending = [{ table: 'profiles', row: { id: 'p-viejo', name: 'Viejo', color: 'lime', photo: null, position: 1, deleted_at: null } }];
+    a.storage.setItem(SYNC_KEY, JSON.stringify(raw));
+    stops.splice(0).forEach(stop => stop());
+    const reopened = createSyncEngine(a.store, a.remote, { storage: a.storage, debounceMs: 60_000, pollMs: 60_000 });
+    stops.push(reopened.start());
+    await until(() => reopened.getStatus().phase === 'synced');
+    expect(reopened.getStatus().pending).toBe(0);
+  });
+});

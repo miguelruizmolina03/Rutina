@@ -238,3 +238,4 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 }
 .day-skipped > span { flex: 1; min-width: 16ch; }
 .day-skipped-undo { min-height: 36px; padding: 0 12px; border: 0; }
+.day-note > .ico { vertical-align: -2px; margin-right: 6px; }

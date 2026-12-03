@@ -3,6 +3,7 @@ import { addSession, addSet, baseData, P1, P2 } from '../../domain/fixtures';
 import type { AppData } from '../../domain/types';
 import { diffData } from './diff';
 import { applyRemote, joinWithCloud, liveData, localOnly } from './merge';
+import { isMine, nameFromEmail, sessionOwners } from './own';
 import { emptyBatch, parseRemoteRows, profileRow, sessionRow, setRow, toProfile, toSet, type RemoteBatch } from './rows';
 
 const NOW = '2026-12-02T12:00:00.000Z';
@@ -140,34 +141,66 @@ describe('applyRemote', () => {
   });
 });
 
-describe('primera unión', () => {
-  it('cuenta lo que este móvil tiene y la nube no', () => {
-    const local = sample();
-    expect(localOnly(local, liveData(asRemote(local)))).toEqual({ sessions: 0, sets: 0 });
-    expect(localOnly(local, liveData(emptyBatch()))).toEqual({ sessions: 1, sets: 1 });
+describe('primera unión (cada cuenta es una persona)', () => {
+  const ME = 'u-dani';
+
+  it('cuenta solo lo de la persona elegida en este móvil que la nube no tiene', () => {
+    const local = sample(); // sesión sA de P1, la elegida
+    const other = addSession(local, { id: 'sB', dayId: 'martes', date: '2026-11-30', profileId: P2 });
+    addSet(local, other, 'press-militar', 'press-militar.mancuernas', 'working', 20, 8);
+    expect(localOnly(local, liveData(emptyBatch()), ME)).toEqual({ sessions: 1, sets: 1 });
   });
 
-  it('junta emparejando personas por posición', () => {
+  it('las personas son las cuentas de la nube; lo de la persona elegida pasa a esta cuenta', () => {
     const cloud = baseData();
-    cloud.profiles = [{ id: 'c1', name: 'Miguel', color: 'lime' }, { id: 'c2', name: 'Dani', color: 'sky' }];
-    const cs = addSession(cloud, { id: 'sC', dayId: 'martes', date: '2026-11-30', profileId: 'c2' });
+    cloud.profiles = [{ id: 'u-miguel', name: 'Miguel', color: 'lime' }, { id: ME, name: 'Dani', color: 'sky' }];
+    const cs = addSession(cloud, { id: 'sC', dayId: 'martes', date: '2026-11-30', profileId: 'u-miguel' });
     addSet(cloud, cs, 'press-militar', 'press-militar.mancuernas', 'working', 20, 8);
 
     const local = sample();
-    local.activeProfileId = P2;
-    const joined = joinWithCloud(local, liveData(asRemote(cloud)), true);
+    const theirs = addSession(local, { id: 'sB', dayId: 'martes', date: '2026-11-29', profileId: P2 });
+    addSet(local, theirs, 'prensa', 'prensa.45', 'working', 90, 10);
+    const joined = joinWithCloud(local, liveData(asRemote(cloud)), true, ME, 'dani@x.es');
     expect(joined.profiles.map(p => p.name)).toEqual(['Miguel', 'Dani']);
-    expect(joined.activeProfileId).toBe('c2');
-    expect(joined.sessions.map(s => [s.id, s.profileId])).toEqual([['sC', 'c2'], ['sA', 'c1']]);
-    expect(joined.sets).toHaveLength(2);
+    expect(joined.activeProfileId).toBe(ME);
+    expect(joined.sessions.map(s => [s.id, s.profileId])).toEqual([['sC', 'u-miguel'], ['sA', ME]]);
+    expect(joined.sets).toHaveLength(2); // la de sB (otra persona de este móvil) se queda fuera
 
-    const cloudOnly = joinWithCloud(local, liveData(asRemote(cloud)), false);
+    const cloudOnly = joinWithCloud(local, liveData(asRemote(cloud)), false, ME, 'dani@x.es');
     expect(cloudOnly.sessions.map(s => s.id)).toEqual(['sC']);
-    expect(cloudOnly.activeProfileId).toBe('c2');
+    expect(cloudOnly.activeProfileId).toBe(ME);
   });
 
-  it('con la nube vacía se queda todo lo de este móvil', () => {
-    const local = sample();
-    expect(joinWithCloud(local, liveData(emptyBatch()), true)).toEqual(local);
+  it('si la nube aún no tiene la persona de esta cuenta, se crea con el nombre del email', () => {
+    const joined = joinWithCloud(sample(), liveData(emptyBatch()), true, ME, 'dani.garcia@x.es');
+    expect(joined.profiles).toEqual([{ id: ME, name: 'Dani', color: 'lime' }]);
+    expect(joined.sessions.map(s => [s.id, s.profileId])).toEqual([['sA', ME]]);
+  });
+
+  it('no se queda con una sesión que en la nube es de otro', () => {
+    const cloud = baseData();
+    cloud.profiles = [{ id: 'u-miguel', name: 'Miguel', color: 'lime' }];
+    addSession(cloud, { id: 'sA', dayId: 'lunes', date: '2026-12-01', profileId: 'u-miguel' });
+    const joined = joinWithCloud(sample(), liveData(asRemote(cloud)), true, ME, 'dani@x.es');
+    expect(joined.sessions.map(s => [s.id, s.profileId])).toEqual([['sA', 'u-miguel']]);
+  });
+});
+
+describe('solo se sube lo propio', () => {
+  it('isMine: la persona, sus sesiones y las series de sus sesiones', () => {
+    const d = sample();
+    const owners = sessionOwners([d], []);
+    const [set] = d.sets;
+    expect(isMine({ table: 'profiles', row: profileRow(d.profiles[0]!, 0) }, P1, owners)).toBe(true);
+    expect(isMine({ table: 'profiles', row: profileRow(d.profiles[1]!, 1) }, P1, owners)).toBe(false);
+    expect(isMine({ table: 'sessions', row: sessionRow(d.sessions[0]!) }, P1, owners)).toBe(true);
+    expect(isMine({ table: 'set_logs', row: setRow(set!) }, P1, owners)).toBe(true);
+    expect(isMine({ table: 'set_logs', row: setRow(set!) }, P2, owners)).toBe(false);
+  });
+
+  it('nombre a partir del email', () => {
+    expect(nameFromEmail('miguel.ruiz@x.es')).toBe('Miguel');
+    expect(nameFromEmail('CARLOS@x.es')).toBe('Carlos');
+    expect(nameFromEmail(null)).toBe('Persona');
   });
 });

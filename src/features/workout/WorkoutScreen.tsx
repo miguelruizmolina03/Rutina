@@ -6,6 +6,8 @@ import { fromLocalDate, localDate, setsOfSession } from '../../domain/sessions';
 import { isDate, weekDates, weekStart } from '../../domain/week';
 import { getDayEdit, updateDayEdit, useDayPlans } from '../../state/dayPlans';
 import { useActiveProfile, useData } from '../../state/useApp';
+import { useCanEdit } from '../../state/useSync';
+import { PersonName } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { fmtDateLong, fmtDuration } from '../../ui/format';
 import { useNow } from '../../ui/useNow';
@@ -42,7 +44,9 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
   const date = resolveDate(route.dayId, today);
   const plan = plans.find(p => p.date === date) ?? planForDate(data, profile.id, date, today, getDayEdit(profile.id, date));
   const { day, session, routine } = plan;
-  const editable = plan.status === 'today';
+  const mine = useCanEdit(profile.id);
+  // Solo se apunta el día de hoy y solo en lo propio: lo de las demás cuentas se ve pero no se cambia.
+  const editable = plan.status === 'today' && mine;
   const sessionSets = session ? setsOfSession(data, session.id) : [];
   const edit = getDayEdit(profile.id, date);
   const change = (patch: Parameters<typeof updateDayEdit>[2]) => updateDayEdit(profile.id, date, patch, weekStart(today));
@@ -103,7 +107,10 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
 
       <WeekStrip data={data} plans={plans} current={date} />
 
-      {plan.status === 'past' && (
+      {!mine && (
+        <p className="day-note"><Icon name="lock" />Estás viendo a <PersonName profile={profile} />. Solo su cuenta puede apuntar y cambiar sus series.</p>
+      )}
+      {mine && plan.status === 'past' && (
         <p className="day-note">
           Este día ya pasó y no se puede cambiar aquí.
           {session && sessionSets.length > 0 && <> Para corregir algo, <a href={toHash({ tab: 'historial', sessionId: session.id })}>ábrelo en el Historial</a>.</>}

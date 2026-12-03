@@ -5,7 +5,7 @@ import type { Theme } from '../../domain/types';
 import { useActiveProfile, useData, useStore } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
-import { useSyncStatus } from '../../state/useSync';
+import { useMe, useSyncEngine, useSyncStatus } from '../../state/useSync';
 import { CloudSection } from './CloudSection';
 import { PersonRow } from './PersonRow';
 import './settings.css';
@@ -21,6 +21,10 @@ function DataSection({ today }: { today: Date }) {
   const [confirmText, setConfirmText] = useState('');
   const sync = useSyncStatus();
   const inCloud = !!sync && !['starting', 'signed-out', 'no-space', 'choice'].includes(sync.phase);
+  const me = useMe();
+  // Con la nube solo se borran los entrenos propios; sin ella, los de todas las personas del móvil.
+  const own = inCloud && me ? data.profiles.find(p => p.id === me) ?? null : null;
+  const who = own ?? active;
 
   function doExport() {
     const blob = new Blob([exportJson(data)], { type: 'application/json' });
@@ -50,7 +54,7 @@ function DataSection({ today }: { today: Date }) {
   }
 
   function wipe() {
-    store.clearAll();
+    store.clearAll(own?.id);
     setWiping(false);
     setConfirmText('');
     toast('Datos borrados');
@@ -61,15 +65,17 @@ function DataSection({ today }: { today: Date }) {
       <h2 id="sec-data" className="section-title">Datos</h2>
       <p className="set-note">
         {inCloud
-          ? 'Tus datos se guardan en este navegador y en la nube. Puedes exportar una copia cuando quieras; importar una o borrar todo también cambia lo que hay en la nube para los dos.'
+          ? 'Tus datos se guardan en este navegador y en la nube. Puedes exportar una copia de todo cuando quieras. Con la nube no se importan copias: cada cuenta sube lo suyo.'
           : 'Tus datos están solo en este navegador. Exporta una copia de vez en cuando: si borras los datos del navegador o cambias de móvil, es la única forma de recuperarlos.'}
       </p>
       <div className="set-actions-row">
         <button type="button" className="btn" onClick={doExport}><Icon name="download-simple" />Exportar copia</button>
-        <label className="btn file-btn">
-          <Icon name="upload-simple" />Importar copia
-          <input type="file" accept="application/json,.json" aria-label="Importar copia" onChange={onFile} />
-        </label>
+        {!inCloud && (
+          <label className="btn file-btn">
+            <Icon name="upload-simple" />Importar copia
+            <input type="file" accept="application/json,.json" aria-label="Importar copia" onChange={onFile} />
+          </label>
+        )}
       </div>
 
       {pending && !pending.ok && <p className="set-error" role="alert"><Icon name="warning" />{pending.error}</p>}
@@ -86,14 +92,14 @@ function DataSection({ today }: { today: Date }) {
 
       {!wiping ? (
         <button type="button" className="btn btn-ghost btn-danger wipe-btn" onClick={() => setWiping(true)}>
-          <Icon name="trash" />Borrar todos los datos…
+          <Icon name="trash" />{own ? 'Borrar mis entrenos…' : 'Borrar todos los datos…'}
         </button>
       ) : (
         <div className="wipe">
-          <label className="field-label" htmlFor="wipe-confirm">Escribe «{active.name}» para borrar todas las sesiones y series de las dos personas. No se puede deshacer.</label>
+          <label className="field-label" htmlFor="wipe-confirm">Escribe «{who.name}» para borrar {own ? 'todas tus sesiones y series, también de la nube' : 'todas las sesiones y series de todas las personas'}. No se puede deshacer.</label>
           <input id="wipe-confirm" className="text-input" type="text" autoComplete="off" value={confirmText} onChange={e => setConfirmText(e.target.value)} />
           <div className="set-actions-row">
-            <button type="button" className="btn btn-danger" disabled={confirmText.trim() !== active.name} onClick={wipe}>Borrar todo</button>
+            <button type="button" className="btn btn-danger" disabled={confirmText.trim() !== who.name} onClick={wipe}>Borrar todo</button>
             <button type="button" className="btn btn-ghost" onClick={() => { setWiping(false); setConfirmText(''); }}>Cancelar</button>
           </div>
         </div>
@@ -105,6 +111,8 @@ function DataSection({ today }: { today: Date }) {
 export function SettingsScreen({ today = new Date() }: { today?: Date }) {
   const store = useStore();
   const data = useData();
+  const cloud = !!useSyncEngine();
+  const me = useMe();
   return (
     <div className="settings">
       <header className="page-head">
@@ -113,8 +121,11 @@ export function SettingsScreen({ today = new Date() }: { today?: Date }) {
 
       <section className="set-section" aria-labelledby="sec-people">
         <h2 id="sec-people" className="section-title">Personas</h2>
+        {cloud && <p className="set-note">Cada cuenta del espacio es una persona. Ves los entrenos de todos, pero solo cambias los tuyos.</p>}
         <ul className="people">
-          {data.profiles.map((p, i) => <PersonRow key={p.id} profile={p} index={i} />)}
+          {data.profiles.map((p, i) => (
+            <PersonRow key={p.id} profile={p} index={i} editable={!cloud || p.id === me} isMe={cloud && p.id === me} />
+          ))}
         </ul>
       </section>
 
