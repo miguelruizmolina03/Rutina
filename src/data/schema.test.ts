@@ -62,7 +62,7 @@ describe('color y foto de la persona', () => {
     expect(parseAppData(d).ok).toBe(true);
   });
 
-  it('rechaza colores bloqueados, otros tipos de data URL y fotos enormes', () => {
+  it('un color o una foto desconocidos no invalidan los datos: lima y sin foto', () => {
     for (const bad of [
       { color: 'gold' },
       { photo: 'data:image/svg+xml;base64,PHN2Zz4=' },
@@ -70,8 +70,13 @@ describe('color y foto de la persona', () => {
       { photo: `data:image/jpeg;base64,${'A'.repeat(160_000)}` },
     ]) {
       const d = baseData();
+      const before = d.profiles[0]!.color;
       d.profiles[0] = { ...d.profiles[0]!, ...bad } as never;
-      expect(parseAppData(d).ok).toBe(false);
+      const r = parseAppData(d);
+      expect(r.ok).toBe(true);
+      if (!r.ok) continue;
+      expect(r.data.profiles[0]!.color).toBe('color' in bad ? 'lime' : before);
+      expect(r.data.profiles[0]!.photo).toBeUndefined();
     }
   });
 });

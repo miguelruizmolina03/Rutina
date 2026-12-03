@@ -33,7 +33,9 @@ describe('filas', () => {
     expect(toProfile(rows[0]!)).toEqual(withPhoto);
     const plain = parseRemoteRows('profiles', [{ ...raw, photo: null }]).rows[0]!;
     expect(toProfile(plain)).toEqual({ id: P1, name: 'Ana', color: 'violet' });
-    expect(parseRemoteRows('profiles', [{ ...raw, photo: 'data:text/html;base64,PGI+' }]).rejected).toBe(1);
+    const odd = parseRemoteRows('profiles', [{ ...raw, color: 'gold', photo: 'data:text/html;base64,PGI+' }]);
+    expect(odd.rejected).toBe(0);
+    expect(toProfile(odd.rows[0]!)).toEqual({ id: P1, name: 'Ana', color: 'lime' });
   });
 
   it('quitar la foto sube photo: null', () => {

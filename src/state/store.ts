@@ -1,7 +1,7 @@
 /* Estado de la app. Todas las acciones crean un AppData nuevo (inmutable) y lo guardan en el repositorio.
    Si guardar falla, la app sigue funcionando en memoria y saveError lo cuenta. */
 import type { LoadResult, Repository } from '../data/repository';
-import { emptyAppData, LIMITS } from '../data/schema';
+import { LIMITS } from '../data/schema';
 import { newId } from '../domain/id';
 import { findSession, localDate } from '../domain/sessions';
 import type { AppData, Profile, ProfileColor, Session, SetDraft, SetLog, SetType, Theme } from '../domain/types';
@@ -131,7 +131,10 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
     /** Vuelve a leer del repositorio (cambios hechos en otra pestaña). */
     reload() {
       const r = repo.load();
-      snapshot = { ...snapshot, data: r.data, loadIssue: r.issue };
+      // Si otra pestaña dejó algo que esta no entiende (p. ej. una versión más nueva de la app),
+      // se conservan los datos que ya hay en memoria: empezar de cero aquí borraría también la nube.
+      if (r.issue) return;
+      snapshot = { ...snapshot, data: r.data, loadIssue: null };
       emit();
     },
     logSet,
@@ -157,7 +160,8 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
     }),
     setTheme: (theme: Theme) => update(d => ({ ...d, theme })),
     replaceAll: (data: AppData) => commit(data),
-    clearAll: () => commit(emptyAppData()),
+    /** Borra sesiones y series; las personas (nombre, color y foto) se quedan. */
+    clearAll: () => commit({ ...snapshot.data, sessions: [], sets: [] }),
     dismissLoadIssue() {
       snapshot = { ...snapshot, loadIssue: null };
       emit();

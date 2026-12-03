@@ -136,4 +136,33 @@ describe('store', () => {
     expect(store.getSnapshot().data.sessions).toHaveLength(1);
     expect(store.addSet('no-existe', 'prensa', 'prensa.45', { type: 'working', kg: 1, reps: 1 })).toBeNull();
   });
+
+  it('si otra pestaña deja datos que esta no entiende, se quedan los que había (no se borra la nube)', () => {
+    const data = baseData();
+    let issue: 'corrupt' | null = null;
+    const repo: Repository = {
+      load: () => (issue ? { data: { ...baseData(), profiles: [] }, issue } : { data, issue: null }),
+      save: () => ({ ok: true }),
+      subscribe: () => () => {},
+    };
+    const store = createStore(repo, clockAt(new Date(2026, 11, 2, 18)));
+    let emitted = 0;
+    store.subscribe(() => emitted++);
+    issue = 'corrupt';
+    store.reload();
+    expect(store.getSnapshot().data).toBe(data);
+    expect(emitted).toBe(0);
+  });
+
+  it('borrar todo quita sesiones y series pero conserva las personas', () => {
+    const { repo } = fakeRepo();
+    const store = createStore(repo, clockAt(new Date(2026, 11, 2, 18)));
+    store.setProfileColor(P2, 'coral');
+    store.logSet({ profileId: P1, ...jalon, type: 'working', kg: 40, reps: 10 });
+    store.clearAll();
+    const { data } = store.getSnapshot();
+    expect(data.sessions).toEqual([]);
+    expect(data.sets).toEqual([]);
+    expect(data.profiles.map(p => [p.id, p.color])).toEqual([[P1, 'lime'], [P2, 'coral']]);
+  });
 });

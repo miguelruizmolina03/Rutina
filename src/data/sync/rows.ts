@@ -72,8 +72,8 @@ const deleted = stamp.nullable().optional().transform(v => v ?? null);
 
 export const remoteSchemas = {
   profiles: z.object({
-    id, name: z.string().min(1).max(LIMITS.nameMax), color: z.enum(PROFILE_COLOR_IDS),
-    photo: photoSchema.nullable().optional().transform(v => v ?? null),
+    id, name: z.string().min(1).max(LIMITS.nameMax), color: z.enum(PROFILE_COLOR_IDS).catch('lime'),
+    photo: photoSchema.nullable().optional().catch(null).transform(v => v ?? null),
     position: z.number().int().min(0).max(9), deleted_at: deleted, server_updated_at: stamp,
   }),
   sessions: z.object({

@@ -18,8 +18,10 @@ const reps = z.number().int().min(0).max(LIMITS.repsMax);
 const profile = z.object({
   id,
   name: z.string().min(1).max(LIMITS.nameMax),
-  color: z.enum(PROFILE_COLOR_IDS),
-  photo: photoSchema.optional(),
+  // Tolerante: un color o una foto que esta versión no conoce (de una versión más nueva) no invalida
+  // todos los datos; se usa lima y se quita la foto.
+  color: z.enum(PROFILE_COLOR_IDS).catch('lime'),
+  photo: photoSchema.optional().catch(undefined),
 });
 
 const session = z.object({
