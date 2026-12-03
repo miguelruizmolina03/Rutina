@@ -16,6 +16,8 @@ Hasta que no se completen, la app funciona como siempre, con los datos solo en c
 
 Se puede volver a ejecutar sin romper nada, por ejemplo si se cambia el archivo más adelante.
 
+**Cuando `schema.sql` cambia** (por ejemplo, al añadir colores y fotos de perfil), vuelve a pegarlo entero y ejecútalo **antes** de publicar la nueva versión de la web. Si no, la nube rechaza los cambios de las personas y la sincronización se queda en error hasta que se ejecute.
+
 ## 3. Login: solo vosotros dos
 
 En **Authentication**:

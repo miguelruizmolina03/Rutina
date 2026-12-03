@@ -96,7 +96,11 @@ html { scrollbar-color: var(--stroke-2) transparent; }
   width: 32px; height: 32px; border-radius: 50%;
   background: var(--person); color: var(--on-accent);
   font: 800 var(--t-sm)/1 var(--f-display);
+  overflow: hidden;
 }
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Nombre pintado del color de su persona. */
+.person-name { color: var(--person-ink); font-weight: 700; }
 
 .field-label { font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
 .text-input {

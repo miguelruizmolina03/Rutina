@@ -1,54 +1,16 @@
 import { useState, type ChangeEvent } from 'react';
-import { LIMITS } from '../../data/schema';
 import { exportJson, importJson, type ImportResult } from '../../data/transfer';
 import { localDate } from '../../domain/sessions';
-import type { Profile, ProfileColor, Theme } from '../../domain/types';
+import type { Theme } from '../../domain/types';
 import { useActiveProfile, useData, useStore } from '../../state/useApp';
 import { Icon } from '../../ui/Icon';
 import { toast } from '../../ui/toast';
 import { useSyncStatus } from '../../state/useSync';
 import { CloudSection } from './CloudSection';
+import { PersonRow } from './PersonRow';
 import './settings.css';
 
-const COLORS: Array<{ id: ProfileColor; label: string }> = [{ id: 'lime', label: 'Lima' }, { id: 'sky', label: 'Celeste' }];
 const THEMES: Array<{ id: Theme; label: string }> = [{ id: 'auto', label: 'Automático' }, { id: 'light', label: 'Claro' }, { id: 'dark', label: 'Oscuro' }];
-
-function PersonRow({ profile, index }: { profile: Profile; index: number }) {
-  const store = useStore();
-  const [name, setName] = useState<string | null>(null);
-  const commit = () => {
-    if (name === null) return;
-    store.renameProfile(profile.id, name);
-    setName(null);
-  };
-  return (
-    <li className={`person-row person-${profile.color}`}>
-      <span className="avatar avatar-lg" aria-hidden="true">{(profile.name.trim()[0] ?? '?').toUpperCase()}</span>
-      <div className="person-fields">
-        <input
-          className="text-input"
-          type="text"
-          aria-label={`Nombre de la persona ${index + 1}`}
-          maxLength={LIMITS.nameMax}
-          autoComplete="off"
-          value={name ?? profile.name}
-          onChange={e => setName(e.target.value)}
-          onBlur={commit}
-          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-        />
-        <fieldset className="choice">
-          <legend className="sr-only">Color de {profile.name}</legend>
-          {COLORS.map(c => (
-            <label key={c.id} className={`choice-opt swatch person-${c.id}`}>
-              <input type="radio" name={`color-${profile.id}`} checked={profile.color === c.id} onChange={() => store.setProfileColor(profile.id, c.id)} />
-              <span><i aria-hidden="true" />{c.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
-    </li>
-  );
-}
 
 function DataSection({ today }: { today: Date }) {
   const store = useStore();

@@ -4,7 +4,7 @@ import type { LoadResult, Repository } from '../data/repository';
 import { emptyAppData, LIMITS } from '../data/schema';
 import { newId } from '../domain/id';
 import { findSession, localDate } from '../domain/sessions';
-import type { AppData, ProfileColor, Session, SetDraft, SetLog, SetType, Theme } from '../domain/types';
+import type { AppData, Profile, ProfileColor, Session, SetDraft, SetLog, SetType, Theme } from '../domain/types';
 
 export interface Snapshot {
   data: AppData;
@@ -119,8 +119,8 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
   const patchSession = (id: string, patch: Partial<Session>) =>
     update(d => ({ ...d, sessions: d.sessions.map(s => (s.id === id ? { ...s, ...patch } : s)) }));
 
-  const patchProfile = (id: string, patch: { name?: string; color?: ProfileColor }) =>
-    update(d => ({ ...d, profiles: d.profiles.map(p => (p.id === id ? { ...p, ...patch } : p)) }));
+  const patchProfile = (id: string, patch: (p: Profile) => Profile) =>
+    update(d => ({ ...d, profiles: d.profiles.map(p => (p.id === id ? patch(p) : p)) }));
 
   return {
     getSnapshot: () => snapshot,
@@ -145,9 +145,16 @@ export function createStore(repo: Repository, clock: () => Date = () => new Date
     renameProfile(id: string, name: string) {
       const index = snapshot.data.profiles.findIndex(p => p.id === id);
       const clean = name.trim().slice(0, LIMITS.nameMax).trim();
-      patchProfile(id, { name: clean || `Persona ${index + 1}` });
+      patchProfile(id, p => ({ ...p, name: clean || `Persona ${index + 1}` }));
     },
-    setProfileColor: (id: string, color: ProfileColor) => patchProfile(id, { color }),
+    setProfileColor: (id: string, color: ProfileColor) => patchProfile(id, p => ({ ...p, color })),
+    /** Pone la foto (ya recortada y comprimida) o, con null, vuelve a la inicial. */
+    setProfilePhoto: (id: string, photo: string | null) => patchProfile(id, p => {
+      if (photo) return { ...p, photo };
+      const next = { ...p };
+      delete next.photo;
+      return next;
+    }),
     setTheme: (theme: Theme) => update(d => ({ ...d, theme })),
     replaceAll: (data: AppData) => commit(data),
     clearAll: () => commit(emptyAppData()),

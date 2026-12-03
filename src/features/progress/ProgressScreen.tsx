@@ -9,6 +9,7 @@ import { fmtDateLong, fmtDateShort, fmtKg, fmtSet } from '../../ui/format';
 import { useNow } from '../../ui/useNow';
 import { BodyMap } from './BodyMap';
 import './progress.css';
+import { PersonName } from '../../ui/Avatar';
 
 type Period = 'week' | '4weeks';
 const ORDER = Object.keys(MUSCLES) as MuscleId[];
@@ -38,7 +39,7 @@ export function ProgressScreen() {
     <div className="progress">
       <header className="page-head">
         <h1 className="page-title">Progreso</h1>
-        <p className="page-sub">Series efectivas por músculo · {profile.name}</p>
+        <p className="page-sub">Series efectivas por músculo · <PersonName profile={profile} /></p>
       </header>
 
       <div className="pg-controls">

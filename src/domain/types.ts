@@ -50,12 +50,16 @@ export interface DayPlan {
   exercises: Exercise[];
 }
 
-export type ProfileColor = 'lime' | 'sky';
+import type { ProfileColor } from './colors';
+
+export type { ProfileColor };
 
 export interface Profile {
   id: string;
   name: string;
   color: ProfileColor;
+  /** Foto recortada y comprimida (data:image/webp|jpeg|png;base64,…). Sin ella se ve la inicial. */
+  photo?: string;
 }
 
 export interface Session {

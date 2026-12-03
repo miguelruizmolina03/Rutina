@@ -7,6 +7,15 @@ import { addSession, addSet, baseData } from '../../domain/fixtures';
 import { createStore } from '../../state/store';
 import { StoreContext } from '../../state/useApp';
 import { SettingsScreen } from './SettingsScreen';
+import { loadImage, PhotoError, renderPhoto } from './photo';
+
+// jsdom no decodifica imágenes ni dibuja en canvas: se simula abrir y comprimir la foto.
+vi.mock('./photo', async importOriginal => ({
+  ...(await importOriginal<typeof import('./photo')>()),
+  loadImage: vi.fn(),
+  renderPhoto: vi.fn(),
+}));
+const PHOTO = 'data:image/webp;base64,UklGRg==';
 
 function setup(data = baseData()) {
   const repo: Repository = { load: () => ({ data, issue: null }), save: () => ({ ok: true }), subscribe: () => () => {} };
@@ -96,5 +105,52 @@ describe('SettingsScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Exportar copia' }));
     expect(click).toHaveBeenCalledOnce();
     expect(createObjectURL).toHaveBeenCalledOnce();
+  });
+
+  it('el botón de color enseña los clásicos y los especiales con candado', async () => {
+    const store = setup();
+    expect(screen.queryByRole('radio', { name: 'Coral' })).toBeNull();
+    const btn = screen.getAllByRole('button', { name: /Color: Lima/ })[0]!;
+    await userEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('radio')).toHaveLength(12 + 3);
+    await userEvent.click(screen.getByRole('radio', { name: 'Coral' }));
+    expect(store.getSnapshot().data.profiles[0]!.color).toBe('coral');
+    expect(screen.getByRole('button', { name: /Color: Coral/ })).toBeInTheDocument();
+    const gold = screen.getByRole('listitem', { name: 'Oro, bloqueado. Invita a 5 amigos.' });
+    expect(within(gold).queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('listitem', { name: /Holográfico, bloqueado. Exclusivo de Forge Pro/ })).toBeInTheDocument();
+  });
+
+  it('foto: vista previa, solo se pone al aceptar y se puede volver a la inicial', async () => {
+    const store = setup();
+    const release = vi.fn();
+    vi.mocked(loadImage).mockResolvedValue({ src: 'blob:x', size: { w: 400, h: 300 }, img: new Image(), release });
+    vi.mocked(renderPhoto).mockReturnValue(PHOTO);
+    const file = new File(['x'], 'yo.png', { type: 'image/png' });
+
+    await userEvent.upload(screen.getByLabelText('Foto de Ana'), file);
+    let dlg = await screen.findByRole('dialog', { name: 'Vista previa' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(store.getSnapshot().data.profiles[0]!.photo).toBeUndefined();
+    expect(release).toHaveBeenCalled();
+
+    await userEvent.upload(screen.getByLabelText('Foto de Ana'), file);
+    dlg = await screen.findByRole('dialog', { name: 'Vista previa' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Usar esta foto' }));
+    expect(store.getSnapshot().data.profiles[0]!.photo).toBe(PHOTO);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Usar inicial' }));
+    expect(store.getSnapshot().data.profiles[0]).not.toHaveProperty('photo');
+    expect(screen.queryByRole('button', { name: 'Usar inicial' })).toBeNull();
+  });
+
+  it('si la imagen no se puede abrir lo dice y no abre la vista previa', async () => {
+    setup();
+    vi.mocked(loadImage).mockRejectedValue(new PhotoError('No se ha podido abrir esta imagen. Prueba con una JPG, PNG o WebP.'));
+    await userEvent.upload(screen.getByLabelText('Foto de Luis'), new File(['x'], 'raro.png', { type: 'image/png' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido abrir esta imagen');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

@@ -31,7 +31,7 @@ Tokens con `light-dark(claro, oscuro)` en `src/styles/tokens.css`.
 | `--accent-soft`, `--accent-line` | Fila guardada, ejercicio completo, sesión en curso |
 | `--danger-ink`, `--down-ink` | Borrar y empeorar |
 | `--plate-r/b/y` | Color del día (Lunes coral, Martes azul, Miércoles ámbar): disco, baldosa de la figura y brillo de fondo |
-| `--person-lime/sky` | Color de cada persona en su avatar |
+| `.person-<color>` → `--person`, `--person-ink` | Color de cada persona (12 clásicos, `src/domain/colors.ts`): relleno del avatar y nombre |
 
 Nunca `#000` ni `#FFF` puros. Nada de degradados morados ni brillos de neón.
 

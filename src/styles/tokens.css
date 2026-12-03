@@ -37,9 +37,6 @@
   --plate-g: #5EC8B4;
   --on-plate: #10180F;
 
-  /* Color de cada persona. */
-  --person-lime: #C8F169;
-  --person-sky: #8ED8F0;
 
   --f-display: "Cabinet Grotesk", "Satoshi", system-ui, sans-serif;
   --f-body: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -77,8 +74,20 @@
 .plate-b { --plate: var(--plate-b); }
 .plate-y { --plate: var(--plate-y); }
 .plate-g { --plate: var(--plate-g); }
-.person-lime { --person: var(--person-lime); }
-.person-sky { --person: var(--person-sky); }
+/* Color de cada persona (src/domain/colors.ts). --person rellena el avatar con texto oscuro en los dos temas;
+   --person-ink pinta el nombre: oscurecido en claro para que se lea, el tono tal cual en oscuro. */
+.person-lime   { --person: #C8F169; --person-ink: light-dark(#3F6B0C, #C8F169); }
+.person-mint   { --person: #8EEBC0; --person-ink: light-dark(#136B48, #8EEBC0); }
+.person-teal   { --person: #5FD4C9; --person-ink: light-dark(#0C6660, #5FD4C9); }
+.person-sky    { --person: #8ED8F0; --person-ink: light-dark(#17698A, #8ED8F0); }
+.person-blue   { --person: #9DB8FF; --person-ink: light-dark(#2D54B8, #9DB8FF); }
+.person-violet { --person: #C0A8FF; --person-ink: light-dark(#5B3DB8, #C0A8FF); }
+.person-pink   { --person: #FFAED4; --person-ink: light-dark(#A82A68, #FFAED4); }
+.person-coral  { --person: #FF9E8E; --person-ink: light-dark(#AE3A26, #FF9E8E); }
+.person-orange { --person: #FFB878; --person-ink: light-dark(#9C4F08, #FFB878); }
+.person-yellow { --person: #F5D65E; --person-ink: light-dark(#7D6200, #F5D65E); }
+.person-sand   { --person: #E4D2AA; --person-ink: light-dark(#6E5A30, #E4D2AA); }
+.person-stone  { --person: #C5CEC8; --person-ink: light-dark(#4A5850, #C5CEC8); }
 
 @media (min-width: 720px) {
   :root { --gutter: 32px; }

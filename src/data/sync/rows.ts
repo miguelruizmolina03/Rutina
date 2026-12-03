@@ -2,12 +2,13 @@
    Lo que llega del servidor se valida con zod como todo lo que entra de fuera. */
 import { z } from 'zod';
 import type { AppData, Profile, Session, SetLog } from '../../domain/types';
-import { LIMITS } from '../schema';
+import { PROFILE_COLOR_IDS } from '../../domain/colors';
+import { LIMITS, photoSchema } from '../schema';
 
 export const TABLES = ['profiles', 'sessions', 'set_logs'] as const;
 export type Table = (typeof TABLES)[number];
 
-export interface ProfileRow { id: string; name: string; color: Profile['color']; position: number; deleted_at: string | null }
+export interface ProfileRow { id: string; name: string; color: Profile['color']; photo: string | null; position: number; deleted_at: string | null }
 export interface SessionRow {
   id: string; profile_id: string; day_id: string; date: string; started_at: string; finished_at: string | null;
   source: Session['source']; deleted_at: string | null;
@@ -30,7 +31,7 @@ export const changeKey = (c: { table: Table; row: { id: string } }) => `${c.tabl
 /* ---- Desde AppData ---- */
 
 export const profileRow = (p: Profile, position: number): ProfileRow =>
-  ({ id: p.id, name: p.name, color: p.color, position, deleted_at: null });
+  ({ id: p.id, name: p.name, color: p.color, photo: p.photo ?? null, position, deleted_at: null });
 
 export const sessionRow = (s: Session): SessionRow => ({
   id: s.id, profile_id: s.profileId, day_id: s.dayId, date: s.date, started_at: s.startedAt,
@@ -44,7 +45,8 @@ export const setRow = (x: SetLog): SetRow => ({
 
 /* ---- Hacia AppData ---- */
 
-export const toProfile = (r: ProfileRow): Profile => ({ id: r.id, name: r.name, color: r.color });
+export const toProfile = (r: ProfileRow): Profile =>
+  (r.photo ? { id: r.id, name: r.name, color: r.color, photo: r.photo } : { id: r.id, name: r.name, color: r.color });
 
 export const toSession = (r: SessionRow): Session => ({
   id: r.id, profileId: r.profile_id, dayId: r.day_id, date: r.date, startedAt: r.started_at,
@@ -70,7 +72,8 @@ const deleted = stamp.nullable().optional().transform(v => v ?? null);
 
 export const remoteSchemas = {
   profiles: z.object({
-    id, name: z.string().min(1).max(LIMITS.nameMax), color: z.enum(['lime', 'sky']),
+    id, name: z.string().min(1).max(LIMITS.nameMax), color: z.enum(PROFILE_COLOR_IDS),
+    photo: photoSchema.nullable().optional().transform(v => v ?? null),
     position: z.number().int().min(0).max(9), deleted_at: deleted, server_updated_at: stamp,
   }),
   sessions: z.object({

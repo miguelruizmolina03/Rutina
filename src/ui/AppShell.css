@@ -45,7 +45,8 @@
 .who-btn .avatar { opacity: .55; transition: opacity 160ms ease; }
 .who-btn[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--shadow-c); padding-right: 14px; }
 .who-btn[aria-pressed="true"] .avatar { opacity: 1; }
-.who-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--person-ink); }
+.who-btn[aria-pressed="false"] .who-name { opacity: .7; }
 /* En móvil el nombre de quien no entrena se oculta a la vista, no al lector de pantalla. */
 .who-btn[aria-pressed="false"] .who-name {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);

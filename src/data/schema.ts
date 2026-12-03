@@ -1,9 +1,13 @@
 /* Validación de todo lo que entra a la app desde fuera del código: localStorage e importaciones. */
 import { z } from 'zod';
 import { newId } from '../domain/id';
+import { PROFILE_COLOR_IDS } from '../domain/colors';
 import type { AppData } from '../domain/types';
 
-export const LIMITS = { kgMax: 999, kgStep: 0.25, repsMax: 999, nameMax: 24 } as const;
+export const LIMITS = { kgMax: 999, kgStep: 0.25, repsMax: 999, nameMax: 24, photoMax: 150_000 } as const;
+
+/** Foto de perfil: solo imágenes en base64 de los formatos que genera la app, con tamaño acotado. */
+export const photoSchema = z.string().max(LIMITS.photoMax).regex(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/);
 
 const id = z.string().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -14,7 +18,8 @@ const reps = z.number().int().min(0).max(LIMITS.repsMax);
 const profile = z.object({
   id,
   name: z.string().min(1).max(LIMITS.nameMax),
-  color: z.enum(['lime', 'sky']),
+  color: z.enum(PROFILE_COLOR_IDS),
+  photo: photoSchema.optional(),
 });
 
 const session = z.object({

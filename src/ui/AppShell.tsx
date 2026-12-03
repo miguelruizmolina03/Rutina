@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Plate } from '../domain/types';
 import { useSnapshot, useStore } from '../state/useApp';
+import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { Brand, BRAND_NAME } from './Brand';
 import { Toaster } from './Toaster';
@@ -13,8 +14,6 @@ const TABS: Array<{ tab: Route['tab']; label: string; icon: IconName }> = [
   { tab: 'progreso', label: 'Progreso', icon: 'chart-bar' },
   { tab: 'ajustes', label: 'Ajustes', icon: 'gear-six' },
 ];
-
-const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
 
 function PersonSwitch() {
   const store = useStore();
@@ -31,7 +30,7 @@ function PersonSwitch() {
             aria-pressed={active}
             onClick={() => store.setActiveProfile(p.id)}
           >
-            <span className="avatar" aria-hidden="true">{initial(p.name)}</span>
+            <Avatar profile={p} />
             <span className="who-name">{p.name}</span>
           </button>
         );

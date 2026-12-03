@@ -10,7 +10,8 @@ const cspFor = (cloudOrigin: string | null) => [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  // blob: solo para la vista previa de la foto de perfil elegida (URL.createObjectURL del archivo local).
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   cloudOrigin ? `connect-src 'self' ${cloudOrigin}` : "connect-src 'self'",
   "manifest-src 'self'",

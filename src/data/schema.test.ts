@@ -52,3 +52,26 @@ describe('parseAppData', () => {
     if (!r.ok) expect(r.error).toMatch(/formato/);
   });
 });
+
+describe('color y foto de la persona', () => {
+  const PHOTO = 'data:image/webp;base64,UklGRhIAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+
+  it('acepta los colores clásicos y una foto válida', () => {
+    const d = baseData();
+    d.profiles[0] = { ...d.profiles[0]!, color: 'coral', photo: PHOTO };
+    expect(parseAppData(d).ok).toBe(true);
+  });
+
+  it('rechaza colores bloqueados, otros tipos de data URL y fotos enormes', () => {
+    for (const bad of [
+      { color: 'gold' },
+      { photo: 'data:image/svg+xml;base64,PHN2Zz4=' },
+      { photo: 'javascript:alert(1)' },
+      { photo: `data:image/jpeg;base64,${'A'.repeat(160_000)}` },
+    ]) {
+      const d = baseData();
+      d.profiles[0] = { ...d.profiles[0]!, ...bad } as never;
+      expect(parseAppData(d).ok).toBe(false);
+    }
+  });
+});

@@ -9,6 +9,7 @@ import { toHash, type Route } from '../../ui/useHashRoute';
 import { ExerciseHistory } from './ExerciseHistory';
 import { SessionDetail } from './SessionDetail';
 import './history.css';
+import { PersonName } from '../../ui/Avatar';
 
 export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'historial' }> }) {
   const data = useData();
@@ -34,7 +35,7 @@ export function HistoryScreen({ route }: { route: Extract<Route, { tab: 'histori
     <div className="history">
       <header className="page-head">
         <h1 className="page-title">Historial</h1>
-        <p className="page-sub">Entrenos de {profile.name}</p>
+        <p className="page-sub">Entrenos de <PersonName profile={profile} /></p>
       </header>
 
       {sessions.length === 0 ? (

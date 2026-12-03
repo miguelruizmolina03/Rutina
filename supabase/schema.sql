@@ -29,7 +29,8 @@ create table if not exists public.profiles (
   space_id uuid not null references public.spaces (id) on delete cascade,
   id text not null check (char_length(id) between 1 and 64),
   name text not null check (char_length(name) between 1 and 24),
-  color text not null check (color in ('lime', 'sky')),
+  color text not null,
+  photo text,
   position int not null default 0 check (position between 0 and 9),
   server_updated_at timestamptz not null default now(),
   deleted_at timestamptz,
@@ -65,6 +66,18 @@ create table if not exists public.set_logs (
   server_updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   primary key (space_id, id)
+);
+
+-- Colores y foto de perfil (añadidos después: también se aplican a tablas ya creadas).
+-- La foto es la imagen ya recortada a 256 px que genera la app, en base64.
+alter table public.profiles add column if not exists photo text;
+alter table public.profiles drop constraint if exists profiles_color_check;
+alter table public.profiles add constraint profiles_color_check check (color in (
+  'lime', 'mint', 'teal', 'sky', 'blue', 'violet', 'pink', 'coral', 'orange', 'yellow', 'sand', 'stone'
+));
+alter table public.profiles drop constraint if exists profiles_photo_check;
+alter table public.profiles add constraint profiles_photo_check check (
+  photo is null or (char_length(photo) <= 150000 and photo ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$')
 );
 
 -- La sincronización pide «lo cambiado desde la última vez» por espacio.

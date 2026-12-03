@@ -3,7 +3,7 @@ import { addSession, addSet, baseData, P1, P2 } from '../../domain/fixtures';
 import type { AppData } from '../../domain/types';
 import { diffData } from './diff';
 import { applyRemote, joinWithCloud, liveData, localOnly } from './merge';
-import { emptyBatch, parseRemoteRows, profileRow, sessionRow, setRow, toSet, type RemoteBatch } from './rows';
+import { emptyBatch, parseRemoteRows, profileRow, sessionRow, setRow, toProfile, toSet, type RemoteBatch } from './rows';
 
 const NOW = '2026-12-02T12:00:00.000Z';
 const pg = (iso: string) => iso.replace('Z', '+00:00');
@@ -25,6 +25,26 @@ function asRemote(d: AppData, at = '2026-12-02T10:00:00.000Z'): RemoteBatch {
 }
 
 describe('filas', () => {
+  it('la foto de perfil va y vuelve; sin foto no aparece la clave', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+    const withPhoto = { id: P1, name: 'Ana', color: 'violet' as const, photo };
+    const raw = { ...profileRow(withPhoto, 0), server_updated_at: pg(NOW), space_id: 'x' };
+    const { rows } = parseRemoteRows('profiles', [raw]);
+    expect(toProfile(rows[0]!)).toEqual(withPhoto);
+    const plain = parseRemoteRows('profiles', [{ ...raw, photo: null }]).rows[0]!;
+    expect(toProfile(plain)).toEqual({ id: P1, name: 'Ana', color: 'violet' });
+    expect(parseRemoteRows('profiles', [{ ...raw, photo: 'data:text/html;base64,PGI+' }]).rejected).toBe(1);
+  });
+
+  it('quitar la foto sube photo: null', () => {
+    const prev = sample();
+    prev.profiles[0] = { ...prev.profiles[0]!, photo: 'data:image/png;base64,iVBO' };
+    const next = { ...prev, profiles: [{ id: prev.profiles[0]!.id, name: prev.profiles[0]!.name, color: prev.profiles[0]!.color }, prev.profiles[1]!] };
+    const changes = diffData(prev, next, NOW);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.row).toMatchObject({ id: P1, photo: null, deleted_at: null });
+  });
+
   it('ida y vuelta por el formato de Postgres sin cambios fantasma', () => {
     const set = sample().sets[0]!;
     const raw = { ...setRow(set), kg: '40.00', created_at: pg(set.createdAt), updated_at: pg(set.updatedAt), server_updated_at: pg(NOW), space_id: 'x' };
