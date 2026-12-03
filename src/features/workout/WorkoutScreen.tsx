@@ -73,7 +73,7 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
       {isFreeDay(day.id) && freeToday && (
         <p className="free-today" role="status">
           <Icon name="calendar-blank" />
-          <span>{todaysRoutine ? <>Hoy haces el Libre en lugar de <strong>{todaysRoutine.name}</strong>.</> : 'Hoy toca el Libre.'}</span>
+          <span>{todaysRoutine ? <>Hoy haces el Libre en lugar de <strong>{todaysRoutine.name}</strong>.</> : 'Hoy haces el Libre.'}</span>
           <button
             type="button"
             className="btn free-today-action"
@@ -87,7 +87,7 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
         </p>
       )}
 
-      {!isFreeDay(day.id) && todaysRoutine?.id === day.id && !freeToday && sessionSets.length === 0 && (
+      {!isFreeDay(day.id) && !freeToday && sessionSets.length === 0 && (
         <div className="free-bar">
           <button
             type="button"
@@ -95,6 +95,14 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
             onClick={() => { toggleFreeDate(profile.id, date, date); navigate({ tab: 'entreno', dayId: FREE_DAY_ID }); }}
           >
             <Icon name="calendar-blank" />Hoy hago el Libre
+          </button>
+        </div>
+      )}
+
+      {isFreeDay(day.id) && !freeToday && (
+        <div className="free-bar">
+          <button type="button" className="btn" onClick={() => toggleFreeDate(profile.id, date, date)}>
+            <Icon name="calendar-blank" />Hacer el Libre hoy{todaysRoutine ? ` (en vez de ${todaysRoutine.name})` : ''}
           </button>
         </div>
       )}

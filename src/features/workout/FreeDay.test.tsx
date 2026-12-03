@@ -78,7 +78,7 @@ describe('asignar el Libre a días concretos', () => {
     await userEvent.click(chips[0]!);
     expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
     expect(freeDates(P1)).toEqual([todayStr()]);
-    expect(screen.getByRole('status')).toHaveTextContent(/Hoy (haces el Libre en lugar de|toca el Libre)/);
+    expect(screen.getByText(/^Hoy haces el Libre/)).toBeInTheDocument();
   });
 
   afterEach(() => { vi.useRealTimers(); });
@@ -101,5 +101,24 @@ describe('asignar el Libre a días concretos', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Volver a Martes' }));
     expect(freeDates(P1)).toEqual([]);
     expect(window.location.hash).toBe('#/entreno/martes');
+  });
+
+  it('un jueves (sin rutina fija) también se puede asociar el Libre a hoy', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10, 18)); // jueves
+    setup(baseData(), 'lunes');
+    await userEvent.click(screen.getByRole('button', { name: 'Hoy hago el Libre' }));
+    expect(freeDates(P1)).toEqual(['2026-12-10']);
+    expect(window.location.hash).toBe('#/entreno/libre');
+  });
+
+  it('dentro del Libre, «Hacer el Libre hoy» lo asocia al día en que estás', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 18)); // lunes
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Hacer el Libre hoy (en vez de Lunes)' }));
+    expect(freeDates(P1)).toEqual(['2026-12-07']);
+    expect(screen.getByRole('status')).toHaveTextContent('Hoy haces el Libre en lugar de Lunes.');
+    expect(screen.queryByRole('button', { name: /Hacer el Libre hoy/ })).toBeNull();
   });
 });
