@@ -9,15 +9,17 @@ interface Props {
   profileId: string;
   date: string;
   current: string;
+  /** Los días fijos tal y como quedan hoy (sin lo quitado para hoy). */
+  days?: readonly DayPlan[];
   /** El día Libre con los ejercicios elegidos por esta persona. */
   freeDay: DayPlan;
 }
 
-export function DayPicker({ data, profileId, date, current, freeDay }: Props) {
+export function DayPicker({ data, profileId, date, current, days = DAYS, freeDay }: Props) {
   return (
     <nav className="day-picker" aria-label="Días de la rutina">
       <ul>
-        {[...DAYS, freeDay].map(d => {
+        {[...days, freeDay].map(d => {
           const s = findSession(data, profileId, d.id, date);
           const done = d.exercises.filter(e => exerciseProgress(data, s?.id, e).complete).length;
           const meta = dayMeta(d.id)!;

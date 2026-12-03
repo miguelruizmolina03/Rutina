@@ -184,7 +184,7 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 
 /* ---------- Día Libre ---------- */
 .free-empty { margin-top: 20px; display: grid; gap: 10px; justify-items: center; }
-.free-bar { display: flex; justify-content: flex-end; margin-top: 14px; }
+.free-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 14px; }
 .free-head { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
 .free-head h2 { font: 800 var(--t-xl)/1.1 var(--f-display); letter-spacing: -.015em; }
 .free-head h2:focus { outline: none; }
@@ -236,3 +236,10 @@ html:has(dialog.sheet[open]) { overflow: hidden; }
 .free-day-chip[aria-pressed="true"] { background: var(--plate-g); border-color: transparent; color: var(--on-plate); }
 .free-day-chip[aria-pressed="true"] .free-day-sub { color: rgba(16, 24, 15, .7); }
 .free-days .set-note { font-size: var(--t-sm); color: var(--muted); }
+
+.day-skipped {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px;
+  font-size: var(--t-sm); color: var(--muted);
+}
+.day-skipped > span { flex: 1; min-width: 16ch; }
+.day-skipped-undo { min-height: 36px; padding: 0 12px; border: 0; }

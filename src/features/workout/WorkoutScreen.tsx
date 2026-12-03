@@ -3,6 +3,7 @@ import { DAYS, getDay } from '../../domain/catalog';
 import { FREE_DAY_ID, freeDayPlan, isFreeDay } from '../../domain/freeDay';
 import { setFreeDayExercises, toggleFreeDate, useFreeDates, useFreeDayExercises } from '../../state/freeDay';
 import { FreeDaysPicker } from './FreeDaysPicker';
+import { setSkipped, skippedFor, useDayEdits } from '../../state/dayEdits';
 import { Icon } from '../../ui/Icon';
 import { FreeDayEditor } from './FreeDayEditor';
 import { findSession, initialDay, localDate, setsOfSession, weekdayDay } from '../../domain/sessions';
@@ -23,7 +24,8 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
   const now = useNow();
   const date = localDate(now);
   const chosen = useFreeDayExercises(profile.id);
-  const [editingFree, setEditingFree] = useState(false);
+  const [editing, setEditing] = useState<'free' | 'day' | null>(null);
+  useDayEdits();
   // Al abrir la ficha desde la lista se añade una entrada al historial; cerrarla vuelve atrás
   // para que el botón «atrás» del móvil no la reabra.
   const openedFromList = useRef(false);
@@ -35,7 +37,17 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
   const wanted = route.dayId ?? initialDay(data, profile.id, now, assignedDates);
   const freeToday = assignedDates.includes(date);
   const todaysRoutine = weekdayDay(date);
-  const day = isFreeDay(wanted) ? freeDay : getDay(wanted) ?? DAYS[0]!;
+  // Días fijos tal y como quedan hoy: sin lo quitado para hoy, salvo lo que ya tenga series.
+  const fixedPlans = DAYS.map(d => {
+    const skipped = skippedFor(profile.id, date, d.id);
+    if (!skipped.length) return d;
+    const s = findSession(data, profile.id, d.id, date);
+    const done = new Set(s ? setsOfSession(data, s.id).map(x => x.exerciseId) : []);
+    return { ...d, exercises: d.exercises.filter(e => !skipped.includes(e.id) || done.has(e.id)) };
+  });
+  const day = isFreeDay(wanted) ? freeDay : fixedPlans.find(d => d.id === wanted) ?? fixedPlans[0]!;
+  const fullDay = getDay(day.id);
+  const skippedToday = fullDay ? fullDay.exercises.filter(e => !day.exercises.some(x => x.id === e.id)) : [];
   const session = findSession(data, profile.id, day.id, date);
   const sessionSets = session ? setsOfSession(data, session.id) : [];
   const exIndex = route.exerciseId ? day.exercises.findIndex(e => e.id === route.exerciseId) : -1;
@@ -68,7 +80,7 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
         </p>
       </header>
 
-      <DayPicker data={data} profileId={profile.id} date={date} current={day.id} freeDay={freeDay} />
+      <DayPicker data={data} profileId={profile.id} date={date} current={day.id} days={fixedPlans} freeDay={freeDay} />
 
       {isFreeDay(day.id) && freeToday && (
         <p className="free-today" role="status">
@@ -87,16 +99,32 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
         </p>
       )}
 
-      {!isFreeDay(day.id) && !freeToday && sessionSets.length === 0 && (
+      {!isFreeDay(day.id) && !session?.finishedAt && (
         <div className="free-bar">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => { toggleFreeDate(profile.id, date, date); navigate({ tab: 'entreno', dayId: FREE_DAY_ID }); }}
-          >
-            <Icon name="calendar-blank" />Hoy hago el Libre
+          <button type="button" className="btn btn-ghost" onClick={() => setEditing('day')}>
+            <Icon name="pencil-simple" />Editar ejercicios de hoy
           </button>
+          {!freeToday && sessionSets.length === 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => { toggleFreeDate(profile.id, date, date); navigate({ tab: 'entreno', dayId: FREE_DAY_ID }); }}
+            >
+              <Icon name="calendar-blank" />Hoy hago el Libre
+            </button>
+          )}
         </div>
+      )}
+
+      {!isFreeDay(day.id) && skippedToday.length > 0 && (
+        <p className="day-skipped">
+          <span>Hoy sin {skippedToday.map(e => e.name).join(', ')}.</span>
+          {!session?.finishedAt && (
+            <button type="button" className="btn btn-ghost day-skipped-undo" onClick={() => setSkipped(profile.id, date, day.id, [])}>
+              Volver a ponerlos
+            </button>
+          )}
+        </p>
       )}
 
       {isFreeDay(day.id) && !freeToday && (
@@ -112,11 +140,11 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
           <div className="empty free-empty">
             <strong>Monta tu entreno</strong>
             Elige ejercicios de cualquiera de los tres días. La lista se guarda en este móvil para la próxima vez.
-            <button type="button" className="btn btn-primary" onClick={() => setEditingFree(true)}><Icon name="plus" />Elegir ejercicios</button>
+            <button type="button" className="btn btn-primary" onClick={() => setEditing('free')}><Icon name="plus" />Elegir ejercicios</button>
           </div>
         ) : (
           <div className="free-bar">
-            <button type="button" className="btn" onClick={() => setEditingFree(true)}><Icon name="pencil-simple" />Editar ejercicios</button>
+            <button type="button" className="btn" onClick={() => setEditing('free')}><Icon name="pencil-simple" />Editar ejercicios</button>
           </div>
         )
       )}
@@ -134,12 +162,25 @@ export function WorkoutScreen({ route }: { route: Extract<Route, { tab: 'entreno
 
       {isFreeDay(day.id) && <FreeDaysPicker profileId={profile.id} today={now} />}
 
-      {editingFree && (
+      {editing === 'free' && (
         <FreeDayEditor
           selected={chosen}
           locked={freeDone}
-          onSave={ids => { setFreeDayExercises(profile.id, ids); setEditingFree(false); }}
-          onClose={() => setEditingFree(false)}
+          onSave={ids => { setFreeDayExercises(profile.id, ids); setEditing(null); }}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      {editing === 'day' && fullDay && (
+        <FreeDayEditor
+          days={[fullDay]}
+          plate={fullDay.plate}
+          title={`Ejercicios de hoy · ${fullDay.name}`}
+          intro="Quita los que no vayas a hacer hoy. Solo cambia este entreno: la próxima vez la rutina vuelve completa."
+          selected={day.exercises.map(e => e.id)}
+          locked={[...new Set(sessionSets.map(x => x.exerciseId))]}
+          onSave={ids => { setSkipped(profile.id, date, fullDay.id, fullDay.exercises.map(e => e.id).filter(id => !ids.includes(id))); setEditing(null); }}
+          onClose={() => setEditing(null)}
         />
       )}
 

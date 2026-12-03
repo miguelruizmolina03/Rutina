@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { DAYS, defaultVariant } from '../../domain/catalog';
+import type { DayPlan, Plate } from '../../domain/types';
 import { FigureTile } from '../../ui/FigureTile';
 import { Icon } from '../../ui/Icon';
 import { fmtTarget } from '../../ui/format';
@@ -10,10 +11,21 @@ interface Props {
   locked: readonly string[];
   onSave(ids: string[]): void;
   onClose(): void;
+  /** Días cuyos ejercicios se ofrecen (por defecto, los tres). */
+  days?: readonly DayPlan[];
+  title?: string;
+  intro?: string;
+  plate?: Plate;
 }
 
-/* Elegir los ejercicios del día Libre entre todos los del catálogo, agrupados por su día de origen. */
-export function FreeDayEditor({ selected, locked, onSave, onClose }: Props) {
+/* Elegir ejercicios: para el día Libre, entre todos los del catálogo agrupados por su día de origen;
+   para editar el entreno de hoy, entre los de ese día. */
+export function FreeDayEditor({
+  selected, locked, onSave, onClose, days = DAYS,
+  title = 'Ejercicios del día Libre',
+  intro = 'Elige cualquiera de los tres días. Cada uno con sus series y repeticiones de siempre.',
+  plate = 'g',
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [picked, setPicked] = useState(() => new Set([...selected, ...locked]));
 
@@ -35,19 +47,19 @@ export function FreeDayEditor({ selected, locked, onSave, onClose }: Props) {
   const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget) onClose(); };
 
   return (
-    <dialog ref={ref} className="sheet plate-g free-editor" aria-labelledby="free-title" onClick={onBackdrop}>
+    <dialog ref={ref} className={`sheet plate-${plate} free-editor`} aria-labelledby="free-title" onClick={onBackdrop}>
       <div className="sheet-in">
         <header className="free-head">
           <div>
-            <h2 id="free-title" tabIndex={-1} autoFocus>Ejercicios del día Libre</h2>
-            <p className="sheet-tip">Elige cualquiera de los tres días. Cada uno con sus series y repeticiones de siempre.</p>
+            <h2 id="free-title" tabIndex={-1} autoFocus>{title}</h2>
+            <p className="sheet-tip">{intro}</p>
           </div>
           <button type="button" className="icon-btn sheet-close" onClick={onClose} aria-label="Cerrar sin guardar"><Icon name="x" /></button>
         </header>
 
-        {DAYS.map(day => (
+        {days.map(day => (
           <fieldset key={day.id} className={`free-group plate-${day.plate}`}>
-            <legend><span className="free-day">{day.name}</span> · {day.focus}</legend>
+            {days.length > 1 && <legend><span className="free-day">{day.name}</span> · {day.focus}</legend>}
             <ul>
               {day.exercises.map(ex => {
                 const isLocked = locked.includes(ex.id);
