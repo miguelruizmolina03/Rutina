@@ -5,6 +5,7 @@ import { getDay } from '../domain/catalog';
 export type Route =
   | { tab: 'entreno'; dayId?: string; exerciseId?: string }
   | { tab: 'historial'; sessionId?: string }
+  | { tab: 'progreso' }
   | { tab: 'ajustes' };
 
 const decode = (s: string | undefined) => {
@@ -24,6 +25,7 @@ export function parseHash(hash: string): Route {
     return sessionId ? { tab, sessionId } : { tab };
   }
   if (tab === 'ajustes') return { tab };
+  if (tab === 'progreso') return { tab };
   if (tab === 'entreno') {
     const dayId = decode(a);
     const exerciseId = decode(b);

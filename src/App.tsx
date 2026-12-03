@@ -12,6 +12,7 @@ import { useHashRoute } from './ui/useHashRoute';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import { HistoryScreen } from './features/history/HistoryScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
+import { ProgressScreen } from './features/progress/ProgressScreen';
 import { dayMeta } from './domain/freeDay';
 
 function useThemeAttribute() {
@@ -31,6 +32,7 @@ function Screens() {
     <AppShell route={route} plate={plate}>
       {route.tab === 'entreno' && <WorkoutScreen route={route} />}
       {route.tab === 'historial' && <HistoryScreen route={route} />}
+      {route.tab === 'progreso' && <ProgressScreen />}
       {route.tab === 'ajustes' && <SettingsScreen />}
     </AppShell>
   );
